@@ -166,12 +166,15 @@ tests:
           - exp_labels: {severity: critical, cluster: test, instance: data-0, mg_instance: instance_2, reason: timeout}
             exp_annotations: {summary: "STRICT_SYNC commits are being rolled back on data-0 in cluster test"}
 
-  - interval: 15s
+  - interval: 1m
     input_series:
       - series: 'memgraph_replication_failures_total{cluster="test",instance="data-0",mg_instance="instance_2",outcome="committed",reason="not_in_sync"}'
-        values: '0+2x40'
+        values: '0+2x15'
     alert_rule_test:
-      - eval_time: 6m
+      - eval_time: 4m
+        alertname: MemgraphSyncReplicaUnconfirmed
+        exp_alerts: []
+      - eval_time: 11m
         alertname: MemgraphSyncReplicaUnconfirmed
         exp_alerts:
           - exp_labels: {severity: warning, cluster: test, instance: data-0, mg_instance: instance_2, reason: not_in_sync}

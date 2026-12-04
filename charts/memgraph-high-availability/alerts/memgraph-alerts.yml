@@ -52,8 +52,8 @@ groups:
         labels: {severity: critical}
         annotations: {summary: "STRICT_SYNC commits are being rolled back on {{ $labels.instance }} in cluster {{ $labels.cluster }}"}
       - alert: MemgraphSyncReplicaUnconfirmed
-        expr: sum by (cluster, instance, mg_instance, reason) (increase(memgraph_replication_failures_total{outcome="committed"}[1m])) > 0
-        for: 2m
+        expr: sum by (cluster, instance, mg_instance, reason) (increase(memgraph_replication_failures_total{outcome="committed"}[5m])) > 0
+        for: 5m
         labels: {severity: warning}
         annotations: {summary: "SYNC replicas keep failing to confirm commits on {{ $labels.instance }} in cluster {{ $labels.cluster }}"}
       - alert: MemgraphReplicaRecoveryFailing
