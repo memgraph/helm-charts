@@ -17,7 +17,7 @@ dashboards() {
   local chart="$1" rendered
   shift
   rendered="$(helm template test "$chart" "$@")"
-  { grep -oE '^  memgraph-[0-9]+-[a-z]+\.json' <<<"$rendered" || true; } | tr -d ' ' | sort | paste -sd' ' -
+  { grep -oE '^  memgraph-[0-9]+-[a-z-]+\.json' <<<"$rendered" || true; } | tr -d ' ' | sort | paste -sd' ' -
 }
 
 check() {
@@ -39,8 +39,8 @@ done
 check "HA provisions the five dashboards" \
   "memgraph-0-overview.json memgraph-1-topology.json memgraph-2-replication.json memgraph-3-queries.json memgraph-4-memory.json" \
   "$(dashboards "$HA" "${ENABLED[@]}" "${DIRECT[@]}")"
-check "standalone provisions overview, queries, and memory" \
-  "memgraph-0-overview.json memgraph-3-queries.json memgraph-4-memory.json" \
+check "standalone provisions its own overview, queries, and memory" \
+  "memgraph-0-overview-standalone.json memgraph-3-queries.json memgraph-4-memory.json" \
   "$(dashboards "$STANDALONE" "${ENABLED[@]}" "${DIRECT[@]}")"
 
 for chart in "$STANDALONE" "$HA"; do
