@@ -1,0 +1,17 @@
+{{- if and .Values.prometheus.prometheusRule.enabled .Values.scrapeMemgraphDirectly }}
+{{- /* alerts/memgraph-alerts.yml reads every deployment in Prometheus; scope each memgraph_* selector to this release. */}}
+{{- $cluster := .Values.prometheus.cluster | default .Release.Name }}
+{{- $rules := .Files.Get "alerts/memgraph-alerts.yml" }}
+{{- $rules = regexReplaceAll "(memgraph_[a-z_]+)\\{" $rules (printf "${1}{cluster=%q," $cluster) }}
+{{- $rules = regexReplaceAll "(memgraph_[a-z_]+)([^a-z_{])" $rules (printf "${1}{cluster=%q}${2}" $cluster) }}
+{{- $rules = replace "> 6 * 3600" (printf "> %v * 3600" .Values.prometheus.prometheusRule.snapshotStaleHours) $rules }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ include "memgraph.fullname" . }}-alerts
+  namespace: {{ .Values.prometheus.namespace | default .Release.Namespace }}
+  labels:
+    release: {{ .Values.prometheus.serviceMonitor.kubePrometheusStackReleaseName }}
+spec:
+{{ $rules | indent 2 }}
+{{- end }}

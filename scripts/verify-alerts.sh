@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Asserts which Memgraph alert rules each chart provisions, and that every rule
+# reads only this release's series: each memgraph_* selector carries the
+# release's cluster label, so two releases in one Prometheus don't alert twice.
+
+STANDALONE="charts/memgraph"
+HA="charts/memgraph-high-availability"
+ENABLED=(--set prometheus.prometheusRule.enabled=true)
+DIRECT=(--set scrapeMemgraphDirectly=true)
+
+failures=0
+
+render() {
+  local chart="$1"
+  shift
+  helm template test "$chart" "$@" --show-only templates/prometheusrule-memgraph.yaml 2>/dev/null || true
+}
+
+count() {
+  local pattern="$1" rendered="$2"
+  grep -c -E -- "$pattern" <<<"$rendered" || true
+}
+
+# memgraph_* names not followed by the cluster selector.
+unscoped() {
+  local cluster="$1" rendered="$2"
+  { grep -oE 'memgraph_[a-z_]+(\{[^}]*)?' <<<"$rendered" || true; } \
+    | { grep -vE "^memgraph_[a-z_]+\\{cluster=\"${cluster}\"" || true; } | wc -l | tr -d ' '
+}
+
+check() {
+  local desc="$1" expected="$2" actual="$3"
+  if [[ "$actual" == "$expected" ]]; then
+    echo "ok       ${desc} (${actual})"
+  else
+    echo "NOT OK   ${desc}: expected ${expected}, got ${actual}" >&2
+    failures=$((failures + 1))
+  fi
+}
+
+for chart in "$STANDALONE" "$HA"; do
+  helm template test "$chart" >/dev/null
+  check "${chart} provisions no rules unless enabled" 0 \
+    "$(count '^kind: PrometheusRule$' "$(render "$chart" "${DIRECT[@]}")")"
+  check "${chart} provisions no rules through the exporter" 0 \
+    "$(count '^kind: PrometheusRule$' "$(render "$chart" "${ENABLED[@]}")")"
+
+  rendered="$(render "$chart" "${ENABLED[@]}" "${DIRECT[@]}")"
+  check "${chart} rules carry the kube-prometheus-stack release label" 1 \
+    "$(count '^    release: kube-prometheus-stack$' "$rendered")"
+  check "${chart} every memgraph_* selector is scoped to the release" 0 "$(unscoped test "$rendered")"
+  check "${chart} snapshots go stale after 6 hours by default" 1 "$(count '> 6 \* 3600' "$rendered")"
+
+  rendered="$(render "$chart" "${ENABLED[@]}" "${DIRECT[@]}" --set prometheus.cluster=prod \
+    --set prometheus.prometheusRule.snapshotStaleHours=12)"
+  check "${chart} rules follow prometheus.cluster" 0 "$(unscoped prod "$rendered")"
+  check "${chart} snapshots go stale after snapshotStaleHours" 1 "$(count '> 12 \* 3600' "$rendered")"
+done
+
+check "HA provisions all 27 rules" 27 \
+  "$(count '^ *- alert: Memgraph' "$(render "$HA" "${ENABLED[@]}" "${DIRECT[@]}")")"
+check "standalone provisions the 13 single-instance rules" 13 \
+  "$(count '^ *- alert: Memgraph' "$(render "$STANDALONE" "${ENABLED[@]}" "${DIRECT[@]}")")"
+check "standalone provisions no HA or replication rules" 0 \
+  "$(count 'alert: Memgraph(WriteableMains|Failover|Replica|SyncReplica|StrictSync|NoRaft|Coordinator|RaftTerm|MixedVersions)' \
+    "$(render "$STANDALONE" "${ENABLED[@]}" "${DIRECT[@]}")")"
+
+if ((failures > 0)); then
+  echo "${failures} check(s) failed" >&2
+  exit 1
+fi
+echo "All alert-rule assertions passed."

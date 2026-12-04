@@ -9,6 +9,7 @@ on:
       - "scripts/lib.sh"
       - "scripts/verify-dashboards.sh"
       - "scripts/verify-openmetrics-dashboard.sh"
+      - "scripts/verify-alerts.sh"
       - ".github/workflows/lint-test-high-availability.yaml"
 
 jobs:
@@ -43,6 +44,8 @@ jobs:
 
       - name: Verify the OpenMetrics dashboard
         run: ./scripts/verify-openmetrics-dashboard.sh
+      - name: Verify the Memgraph alert rules
+        run: ./scripts/verify-alerts.sh
 
       - name: Download dependencies
         run: |
