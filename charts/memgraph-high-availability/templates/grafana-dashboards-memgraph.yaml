@@ -1,0 +1,16 @@
+{{- if and .Values.prometheus.grafanaDashboard.enabled .Values.scrapeMemgraphDirectly }}
+{{- /* The Memgraph dashboards query OpenMetrics names, which only a direct scrape collects. */}}
+{{- range $path, $_ := .Files.Glob "dashboards/memgraph-*.json" }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "memgraph.fullname" $ }}-{{ base $path | trimSuffix ".json" }}
+  namespace: {{ $.Values.prometheus.grafanaDashboard.namespace | default $.Values.prometheus.namespace | default $.Release.Namespace }}
+  labels:
+    {{ $.Values.prometheus.grafanaDashboard.label | default "grafana_dashboard" }}: "1"
+data:
+  {{ base $path }}: |
+{{ $.Files.Get $path | indent 4 }}
+{{- end }}
+{{- end }}

@@ -1,0 +1,628 @@
+{
+  "uid": "memgraph-2-replication",
+  "title": "Memgraph replication health",
+  "tags": [
+    "memgraph"
+  ],
+  "schemaVersion": 39,
+  "refresh": "10s",
+  "links": [
+    {
+      "type": "dashboards",
+      "tags": [
+        "memgraph"
+      ],
+      "asDropdown": true,
+      "title": "Memgraph dashboards",
+      "includeVars": true,
+      "keepTime": true
+    }
+  ],
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "type": "datasource",
+        "query": "prometheus"
+      },
+      {
+        "name": "cluster",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "query": "label_values(memgraph_build_info, cluster)",
+        "refresh": 2,
+        "description": "The cluster label your scrape config sets; empty if it sets none."
+      },
+      {
+        "name": "database",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "query": "label_values(memgraph_vertex_count{cluster=~\"$cluster\"}, database)",
+        "includeAll": true,
+        "multi": true,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "refresh": 2
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "state-timeline",
+      "title": "Replica state",
+      "description": "Each replica's worst state across databases, as the main sees it; the main's row comes from the coordinators. Diverged (red) needs manual action. ASYNC replicas read invalid between catch-up rounds, as in SHOW REPLICAS.",
+      "targets": [
+        {
+          "expr": "max by (mg_instance) (1 * max by (mg_instance, database) (memgraph_replica_state{database=~\"$database\",state=\"ready\",cluster=~\"$cluster\"} == 1) or 2 * max by (mg_instance, database) (memgraph_replica_state{database=~\"$database\",state=\"replicating\",cluster=~\"$cluster\"} == 1) or 3 * max by (mg_instance, database) (memgraph_replica_state{database=~\"$database\",state=\"recovery\",cluster=~\"$cluster\"} == 1) or 4 * max by (mg_instance, database) (memgraph_replica_state{database=~\"$database\",state=\"invalid\",cluster=~\"$cluster\"} == 1) or 5 * max by (mg_instance, database) (memgraph_replica_state{database=~\"$database\",state=\"diverged\",cluster=~\"$cluster\"} == 1)) or (0 * (min by (mg_instance) (memgraph_instance_is_main{cluster=~\"$cluster\"}) == 1))",
+          "legendFormat": "{{mg_instance}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 80
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "transparent"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "main",
+                  "color": "purple",
+                  "index": 0
+                },
+                "1": {
+                  "text": "ready",
+                  "color": "green",
+                  "index": 1
+                },
+                "2": {
+                  "text": "replicating",
+                  "color": "blue",
+                  "index": 2
+                },
+                "3": {
+                  "text": "recovery",
+                  "color": "yellow",
+                  "index": 3
+                },
+                "4": {
+                  "text": "invalid",
+                  "color": "orange",
+                  "index": 4
+                },
+                "5": {
+                  "text": "diverged",
+                  "color": "red",
+                  "index": 5
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "showValue": "never",
+        "mergeValues": true,
+        "rowHeight": 0.8
+      },
+      "gridPos": {
+        "w": 24,
+        "h": 8,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "table",
+      "title": "Replica state by database",
+      "description": "One row per replica and database, worst first. Use it to find which database a replica is behind on. ASYNC replicas read invalid between catch-up rounds, as in SHOW REPLICAS.",
+      "targets": [
+        {
+          "expr": "max by (mg_instance, database, mode) (1 * (memgraph_replica_state{database=~\"$database\",state=\"ready\",cluster=~\"$cluster\"} == 1) or 2 * (memgraph_replica_state{database=~\"$database\",state=\"replicating\",cluster=~\"$cluster\"} == 1) or 3 * (memgraph_replica_state{database=~\"$database\",state=\"recovery\",cluster=~\"$cluster\"} == 1) or 4 * (memgraph_replica_state{database=~\"$database\",state=\"invalid\",cluster=~\"$cluster\"} == 1) or 5 * (memgraph_replica_state{database=~\"$database\",state=\"diverged\",cluster=~\"$cluster\"} == 1))",
+          "legendFormat": "",
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "transparent"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "ready",
+                  "color": "green",
+                  "index": 0
+                },
+                "2": {
+                  "text": "replicating",
+                  "color": "blue",
+                  "index": 1
+                },
+                "3": {
+                  "text": "recovery",
+                  "color": "yellow",
+                  "index": 2
+                },
+                "4": {
+                  "text": "invalid",
+                  "color": "orange",
+                  "index": 3
+                },
+                "5": {
+                  "text": "diverged",
+                  "color": "red",
+                  "index": 4
+                }
+              }
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "state"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "sortBy": [
+          {
+            "displayName": "state",
+            "desc": true
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "database": 0,
+              "mg_instance": 1,
+              "mode": 2,
+              "Value": 3
+            },
+            "renameByName": {
+              "mg_instance": "replica",
+              "Value": "state"
+            }
+          }
+        }
+      ],
+      "gridPos": {
+        "w": 24,
+        "h": 6,
+        "x": 0,
+        "y": 8
+      },
+      "id": 2,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Transactions behind",
+      "description": "Committed transactions each replica is behind the main. SYNC stays near 0; ASYNC rises and falls with its catch-up rounds. The orange line is where MemgraphReplicaFallingBehind starts watching (1000 and rising). After a failover, a replica the new main has not heard from shows the main's whole history, not real lag.",
+      "targets": [
+        {
+          "expr": "max by (mg_instance, mode) (memgraph_replica_transactions_behind{database=~\"$database\",cluster=~\"$cluster\"})",
+          "legendFormat": "{{mg_instance}} {{mode}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "axisSoftMax": 10,
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1000
+              }
+            ]
+          },
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(.* )?none( .*)?$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e6e6e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 14
+      },
+      "id": 3,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Replication failures",
+      "description": "Commits a SYNC replica did not confirm, or STRICT_SYNC commits rolled back, per replica and reason. Normally none.",
+      "targets": [
+        {
+          "expr": "(round(sum by (mg_instance, outcome, reason) (increase(memgraph_replication_failures_total{database=~\"$database\",cluster=~\"$cluster\"}[$__rate_interval]))) > 0) or (label_replace(0 * count(memgraph_replication_failures_total{database=~\"$database\",cluster=~\"$cluster\"}), \"outcome\", \"none\", \"\", \"\") unless on () (round(sum by (mg_instance, outcome, reason) (increase(memgraph_replication_failures_total{database=~\"$database\",cluster=~\"$cluster\"}[$__rate_interval]))) > 0))",
+          "legendFormat": "{{mg_instance}} {{outcome}} {{reason}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "axisSoftMax": 1
+          },
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(.* )?none( .*)?$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e6e6e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 14
+      },
+      "id": 4,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Commit wait p99",
+      "description": "Time each SYNC or STRICT_SYNC replica adds to a commit. A rise slows every write. All databases: the database picker does not apply.",
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.99, sum by (le, mg_instance) (rate(memgraph_finalize_txn_replication_seconds_bucket{cluster=~\"$cluster\"}[$__rate_interval]) )) >= 0 and on (mg_instance) (max by (mg_instance) (memgraph_replica_state{database=~\"$database\",state=~\"ready|replicating|recovery\",cluster=~\"$cluster\"}) == 1)",
+          "legendFormat": "{{mg_instance}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "showPoints": "never"
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(.* )?none( .*)?$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e6e6e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 22
+      },
+      "id": 5,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "state-timeline",
+      "title": "Recoveries",
+      "description": "Minutes in which the main brought a replica up to date (green) or failed to (red). ASYNC replicas recover every round, so their rows are normally green.",
+      "targets": [
+        {
+          "expr": "((2 * clamp_max(round(sum by (mg_instance) (increase(memgraph_replica_recovery_fail_total{database=~\"$database\",cluster=~\"$cluster\"}[$__rate_interval]))), 1) > 0) or clamp_max(round(sum by (mg_instance) (increase(memgraph_replica_recovery_success_total{database=~\"$database\",cluster=~\"$cluster\"}[$__rate_interval]))), 1)) * on (mg_instance) group_left (mode) group by (mg_instance, mode) (memgraph_replica_state{database=~\"$database\",cluster=~\"$cluster\"}) or on (mg_instance) ((0 * max by (mg_instance) (memgraph_instance_is_main{cluster=~\"$cluster\"}) * on (mg_instance) group_left (mode) group by (mg_instance, mode) (memgraph_replica_state{database=~\"$database\",cluster=~\"$cluster\"})) or on (mg_instance) (0 * max by (mg_instance) (memgraph_instance_is_main{cluster=~\"$cluster\"})))",
+          "legendFormat": "{{mg_instance}} {{mode}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 80
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "transparent"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "",
+                  "color": "transparent",
+                  "index": 0
+                },
+                "1": {
+                  "text": "recovered",
+                  "color": "green",
+                  "index": 1
+                },
+                "2": {
+                  "text": "failed",
+                  "color": "red",
+                  "index": 2
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "showValue": "never",
+        "mergeValues": true,
+        "rowHeight": 0.8
+      },
+      "interval": "1m",
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 22
+      },
+      "id": 6,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Recovery transfer time",
+      "description": "Time spent sending recovery data to each replica, by kind. Snapshots (orange) are full copies, the expensive case. All databases: the database picker does not apply.",
+      "targets": [
+        {
+          "expr": "(sum by (mg_instance) (increase(memgraph_snapshot_rpc_seconds_sum{cluster=~\"$cluster\"}[$__rate_interval])) > 0) * on (mg_instance) group_left (mode) group by (mg_instance, mode) (memgraph_replica_state{database=~\"$database\",cluster=~\"$cluster\"})",
+          "legendFormat": "{{mg_instance}} {{mode}} snapshot"
+        },
+        {
+          "expr": "(sum by (mg_instance) (increase(memgraph_wal_files_rpc_seconds_sum{cluster=~\"$cluster\"}[$__rate_interval])) > 0) * on (mg_instance) group_left (mode) group by (mg_instance, mode) (memgraph_replica_state{database=~\"$database\",cluster=~\"$cluster\"})",
+          "legendFormat": "{{mg_instance}} {{mode}} WAL files"
+        },
+        {
+          "expr": "(sum by (mg_instance) (increase(memgraph_current_wal_rpc_seconds_sum{cluster=~\"$cluster\"}[$__rate_interval])) > 0) * on (mg_instance) group_left (mode) group by (mg_instance, mode) (memgraph_replica_state{database=~\"$database\",cluster=~\"$cluster\"})",
+          "legendFormat": "{{mg_instance}} {{mode}} current WAL"
+        },
+        {
+          "expr": "0 * count(memgraph_current_wal_rpc_seconds_sum{cluster=~\"$cluster\"}) unless on () (sum by (mg_instance) (increase(memgraph_snapshot_rpc_seconds_sum{cluster=~\"$cluster\"}[$__rate_interval])) > 0 or sum by (mg_instance) (increase(memgraph_wal_files_rpc_seconds_sum{cluster=~\"$cluster\"}[$__rate_interval])) > 0 or sum by (mg_instance) (increase(memgraph_current_wal_rpc_seconds_sum{cluster=~\"$cluster\"}[$__rate_interval])) > 0)",
+          "legendFormat": "none"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "axisSoftMax": 1
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".* snapshot$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".* WAL files$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".* current WAL$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(.* )?none( .*)?$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e6e6e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "interval": "1m",
+      "gridPos": {
+        "w": 24,
+        "h": 8,
+        "x": 0,
+        "y": 30
+      },
+      "id": 7,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    }
+  ]
+}
