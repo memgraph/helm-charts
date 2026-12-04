@@ -18,6 +18,9 @@ spec:
     - port: http-monitoring-port  # must match the metrics port name on the Service
       path: /metrics
       interval: {{ .Values.prometheus.serviceMonitor.interval }}
+      relabelings:
+        - sourceLabels: [__meta_kubernetes_pod_name]
+          targetLabel: instance
   namespaceSelector:
     matchNames:
       - {{ .Release.Namespace }}  # where the Memgraph Service lives

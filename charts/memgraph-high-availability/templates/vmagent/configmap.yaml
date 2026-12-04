@@ -25,13 +25,18 @@ data:
       - job_name: memgraph
         metrics_path: /metrics
         static_configs:
+          {{- range $.Values.coordinators }}
           - targets:
-              {{- range $.Values.coordinators }}
               - memgraph-coordinator-{{ .id }}.{{ $.Release.Namespace }}.svc.{{ $.Values.clusterDomain }}:{{ $.Values.ports.metricsPort }}
-              {{- end }}
-              {{- range $.Values.data }}
+            labels:
+              instance: memgraph-coordinator-{{ .id }}-0
+          {{- end }}
+          {{- range $.Values.data }}
+          - targets:
               - memgraph-data-{{ .id }}.{{ $.Release.Namespace }}.svc.{{ $.Values.clusterDomain }}:{{ $.Values.ports.metricsPort }}
-              {{- end }}
+            labels:
+              instance: memgraph-data-{{ .id }}-0
+          {{- end }}
       {{- else }}
       - job_name: memgraph-exporter
         static_configs:
