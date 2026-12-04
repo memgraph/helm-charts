@@ -59,6 +59,14 @@ for chart in "$STANDALONE" "$HA"; do
   check "${chart} snapshots go stale after snapshotStaleHours" 1 "$(count '> 12 \* 3600' "$rendered")"
 done
 
+# An upgrade with --reuse-values keeps the earlier release's values, which have no
+# prometheusRule block beyond enabled; the rules must still render valid PromQL.
+for chart in "$STANDALONE" "$HA"; do
+  rendered="$(helm template test "$chart" "${DIRECT[@]}" --set prometheus.prometheusRule.snapshotStaleHours=null \
+    --set prometheus.prometheusRule.enabled=true --show-only templates/prometheusrule-memgraph.yaml 2>/dev/null || true)"
+  check "${chart} snapshots go stale after 6 hours without snapshotStaleHours" 1 "$(count '> 6 \* 3600' "$rendered")"
+done
+
 check "HA provisions all 27 rules" 27 \
   "$(count '^ *- alert: Memgraph' "$(render "$HA" "${ENABLED[@]}" "${DIRECT[@]}")")"
 check "standalone provisions the 13 single-instance rules" 13 \

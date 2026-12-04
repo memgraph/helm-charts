@@ -4,7 +4,7 @@
 {{- $rules := .Files.Get "alerts/memgraph-alerts.yml" }}
 {{- $rules = regexReplaceAll "(memgraph_[a-z_]+)\\{" $rules (printf "${1}{cluster=%q," $cluster) }}
 {{- $rules = regexReplaceAll "(memgraph_[a-z_]+)([^a-z_{])" $rules (printf "${1}{cluster=%q}${2}" $cluster) }}
-{{- $rules = replace "> 6 * 3600" (printf "> %v * 3600" .Values.prometheus.prometheusRule.snapshotStaleHours) $rules }}
+{{- $rules = replace "> 6 * 3600" (printf "> %v * 3600" (.Values.prometheus.prometheusRule.snapshotStaleHours | default 6)) $rules }}
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:
