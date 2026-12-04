@@ -27,6 +27,9 @@ data:
         static_configs:
           - targets:
               - {{ include "memgraph.fullname" . }}.{{ .Release.Namespace }}.svc.cluster.local:{{ .Values.service.httpPortMonitoring }}
+            labels:
+              instance: {{ include "memgraph.fullname" . }}-0
+              cluster: {{ .Values.prometheus.cluster | default .Release.Name }}
       {{- else }}
       - job_name: memgraph-exporter
         static_configs:
