@@ -30,12 +30,14 @@ data:
               - memgraph-coordinator-{{ .id }}.{{ $.Release.Namespace }}.svc.{{ $.Values.clusterDomain }}:{{ $.Values.ports.metricsPort }}
             labels:
               instance: memgraph-coordinator-{{ .id }}-0
+              cluster: {{ $.Values.prometheus.cluster | default $.Release.Name }}
           {{- end }}
           {{- range $.Values.data }}
           - targets:
               - memgraph-data-{{ .id }}.{{ $.Release.Namespace }}.svc.{{ $.Values.clusterDomain }}:{{ $.Values.ports.metricsPort }}
             labels:
               instance: memgraph-data-{{ .id }}-0
+              cluster: {{ $.Values.prometheus.cluster | default $.Release.Name }}
           {{- end }}
       {{- else }}
       - job_name: memgraph-exporter

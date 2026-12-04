@@ -2,8 +2,9 @@
 set -euo pipefail
 
 # Asserts that every direct scrape of Memgraph labels its series with
-# instance=<pod name>, the label the Memgraph Grafana dashboards and alerts
-# group and filter by. Without it, instance is the scraped address.
+# instance=<pod name> and cluster=<deployment>, the labels the Memgraph Grafana
+# dashboards and alerts group and filter by. Without them, instance is the
+# scraped address and series from different deployments mix.
 
 STANDALONE="charts/memgraph"
 HA="charts/memgraph-high-availability"
@@ -44,12 +45,25 @@ for chart in "$STANDALONE" "$HA"; do
     "$(count '^[[:space:]]*targetLabel: instance$' "$rendered")"
 done
 
+for chart in "$STANDALONE" "$HA"; do
+  rendered="$(render "$chart" "${SERVICE_MONITOR[@]}")"
+  check "${chart} ServiceMonitor sets cluster to the release name" 1 \
+    "$(count '^[[:space:]]*replacement: test$' "$rendered")"
+  rendered="$(render "$chart" "${SERVICE_MONITOR[@]}" --set prometheus.cluster=prod)"
+  check "${chart} ServiceMonitor sets cluster to prometheus.cluster" 1 \
+    "$(count '^[[:space:]]*replacement: prod$' "$rendered")"
+done
+
 rendered="$(render "$STANDALONE" "${VMAGENT[@]}")"
+check "standalone vmagent sets cluster to the release name" 1 \
+  "$(count '^[[:space:]]*cluster: test$' "$rendered")"
 check "standalone vmagent labels the pod" 1 \
   "$(count '^[[:space:]]*instance: test-memgraph-0$' "$rendered")"
 
 # Three coordinators plus two data instances.
 rendered="$(render "$HA" "${VMAGENT[@]}")"
+check "HA vmagent sets cluster on every target" 5 \
+  "$(count '^[[:space:]]*cluster: test$' "$rendered")"
 check "HA vmagent labels each coordinator pod" 3 \
   "$(count '^[[:space:]]*instance: memgraph-coordinator-[1-3]-0$' "$rendered")"
 check "HA vmagent labels each data pod" 2 \
