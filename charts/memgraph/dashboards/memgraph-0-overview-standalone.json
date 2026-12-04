@@ -1,6 +1,6 @@
 {
-  "uid": "memgraph-0-overview",
-  "title": "Memgraph overview",
+  "uid": "memgraph-0-overview-standalone",
+  "title": "Memgraph standalone overview",
   "tags": [
     "memgraph"
   ],
@@ -224,7 +224,7 @@
     {
       "type": "stat",
       "title": "Restarts (1h)",
-      "description": "Container restarts of Memgraph pods; outside Kubernetes, Memgraph process restarts. An instance that restarts after its resident memory climbs to the container or host limit was likely killed for running out of memory; see Resident memory.",
+      "description": "Container restarts of Memgraph pods; outside Kubernetes, Memgraph process restarts. A pod that Kubernetes replaces, for example after an eviction, doesn't count; Uptime shows it. An instance that restarts after its resident memory climbs to the container or host limit was likely killed for running out of memory; see Resident memory.",
       "targets": [
         {
           "expr": "sum(round(increase(kube_pod_container_status_restarts_total[1h])) * on (namespace, pod) group_left () max by (namespace, pod) (max_over_time(memgraph_build_info{cluster=~\"$cluster\"}[1h]))) or sum(changes(process_start_time_seconds{cluster=~\"$cluster\"}[1h]))",
