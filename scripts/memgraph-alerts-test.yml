@@ -1,0 +1,410 @@
+# promtool unit tests for the Memgraph alert rules, run by verify-alerts.sh against
+# the HA chart's PrometheusRule rendered for a release named "test", so every
+# memgraph_* selector reads cluster="test".
+rule_files:
+  - rules.yml
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'up{cluster="test",instance="data-0",job="memgraph"}'
+        values: '1 1 0x5'
+      - series: 'memgraph_build_info{cluster="test",instance="data-0",version="3.15.0"}'
+        values: '1 1'
+      - series: 'up{cluster="other",instance="data-0",job="memgraph"}'
+        values: '0x6'
+      - series: 'memgraph_build_info{cluster="other",instance="data-0",version="3.15.0"}'
+        values: '1x6'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: MemgraphTargetDown
+        exp_alerts:
+          - exp_labels: {severity: warning, cluster: test, instance: data-0, job: memgraph}
+            exp_annotations: {summary: "Prometheus cannot scrape Memgraph at data-0"}
+
+  - interval: 1m
+    input_series:
+      - series: 'kube_pod_container_status_restarts_total{namespace="mg",pod="data-0",container="memgraph"}'
+        values: '0 0 1x3'
+      - series: 'memgraph_build_info{cluster="test",namespace="mg",pod="data-0",instance="data-0",version="3.15.0"}'
+        values: '1x5'
+      - series: 'kube_pod_container_status_restarts_total{namespace="mg2",pod="data-0",container="memgraph"}'
+        values: '0 0 1x3'
+      - series: 'memgraph_build_info{cluster="other",namespace="mg2",pod="data-0",instance="data-0",version="3.15.0"}'
+        values: '1x5'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: MemgraphRestarted
+        exp_alerts:
+          - exp_labels: {severity: warning, namespace: mg, pod: data-0}
+            exp_annotations: {summary: "Memgraph pod data-0 restarted in the last 15 minutes (Kubernetes only)"}
+      - eval_time: 4m
+        alertname: MemgraphOOMKilled
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'kube_pod_container_status_restarts_total{namespace="mg",pod="data-0",container="memgraph"}'
+        values: '0 0 1x3'
+      - series: 'kube_pod_container_status_last_terminated_reason{namespace="mg",pod="data-0",container="memgraph",reason="OOMKilled"}'
+        values: '1x5'
+      - series: 'memgraph_build_info{cluster="test",namespace="mg",pod="data-0",instance="data-0",version="3.15.0"}'
+        values: '1x5'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: MemgraphOOMKilled
+        exp_alerts:
+          - exp_labels: {severity: critical, namespace: mg, pod: data-0}
+            exp_annotations: {summary: "Memgraph pod data-0 was killed for running out of memory (Kubernetes only)"}
+      - eval_time: 4m
+        alertname: MemgraphRestarted
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'memgraph_accepts_writes{cluster="test",instance="data-0"}'
+        values: '1x6'
+      - series: 'memgraph_accepts_writes{cluster="test",instance="data-1"}'
+        values: '0 0 1x4'
+      - series: 'memgraph_build_info{cluster="test",instance="data-0",version="3.15.0"}'
+        values: '1x6'
+      - series: 'memgraph_build_info{cluster="test",instance="data-1",version="3.15.0"}'
+        values: '1x6'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: MemgraphWriteableMainsNotOne
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: MemgraphWriteableMainsNotOne
+        exp_alerts:
+          - exp_labels: {severity: critical, cluster: test}
+            exp_annotations: {summary: "2 instances accept writes as main in cluster test"}
+
+  - interval: 1m
+    input_series:
+      - series: 'memgraph_accepts_writes{cluster="test",instance="data-0"}'
+        values: '1 1 0x4'
+      - series: 'memgraph_build_info{cluster="test",instance="data-0",version="3.15.0"}'
+        values: '1x6'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: MemgraphWriteableMainsNotOne
+        exp_alerts:
+          - exp_labels: {severity: critical, cluster: test}
+            exp_annotations: {summary: "0 instances accept writes as main in cluster test"}
+
+  - interval: 1m
+    input_series:
+      - series: 'memgraph_raft_failed_failovers_total{cluster="test",instance="coordinator-1"}'
+        values: '0x5'
+      - series: 'memgraph_no_alive_instance_failed_failovers_total{cluster="test",instance="coordinator-1"}'
+        values: '0 0 0 1x2'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: MemgraphFailoverFailed
+        exp_alerts:
+          - exp_labels: {severity: critical, cluster: test}
+            exp_annotations: {summary: "A failover failed in cluster test"}
+
+  - interval: 1m
+    input_series:
+      - series: 'memgraph_build_info{cluster="test",instance="data-0",version="3.15.0"}'
+        values: '1x70'
+      - series: 'memgraph_build_info{cluster="test",instance="data-1",version="3.14.0"}'
+        values: '1x70'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: MemgraphMixedVersions
+        exp_alerts: []
+      - eval_time: 65m
+        alertname: MemgraphMixedVersions
+        exp_alerts:
+          - exp_labels: {severity: warning, cluster: test}
+            exp_annotations: {summary: "Instances in cluster test run different Memgraph versions"}
+
+  - interval: 1m
+    input_series:
+      - series: 'memgraph_registered_replicas{cluster="test",instance="data-0"}'
+        values: '2x10 1x10'
+    alert_rule_test:
+      - eval_time: 18m
+        alertname: MemgraphReplicaLost
+        exp_alerts:
+          - exp_labels: {severity: warning, cluster: test}
+            exp_annotations: {summary: "Cluster test has fewer registered replicas than it had in the last hour"}
+
+  - interval: 1m
+    input_series:
+      - series: 'memgraph_replica_state{cluster="test",instance="data-0",mg_instance="instance_2",database="memgraph",state="diverged"}'
+        values: '0 0 1x5'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: MemgraphReplicaDiverged
+        exp_alerts:
+          - exp_labels: {severity: critical, cluster: test, instance: data-0, mg_instance: instance_2, database: memgraph, state: diverged}
+            exp_annotations: {summary: "Replica instance_2 in cluster test diverged from the main on memgraph"}
+
+  - interval: 1m
+    input_series:
+      - series: 'memgraph_replica_transactions_behind{cluster="test",instance="data-0",mg_instance="instance_2",database="memgraph",mode="sync"}'
+        values: '0+500x20'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: MemgraphReplicaFallingBehind
+        exp_alerts:
+          - exp_labels: {severity: warning, cluster: test, instance: data-0, mg_instance: instance_2, database: memgraph, mode: sync}
+            exp_annotations: {summary: "Replica instance_2 in cluster test is 7500 transactions behind on memgraph"}
+
+  - interval: 1m
+    input_series:
+      - series: 'memgraph_replication_failures_total{cluster="test",instance="data-0",mg_instance="instance_2",outcome="aborted",reason="timeout"}'
+        values: '0 0 0 3x2'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: MemgraphStrictSyncAborts
+        exp_alerts:
+          - exp_labels: {severity: critical, cluster: test, instance: data-0, mg_instance: instance_2, reason: timeout}
+            exp_annotations: {summary: "STRICT_SYNC commits are being rolled back on data-0 in cluster test"}
+
+  - interval: 15s
+    input_series:
+      - series: 'memgraph_replication_failures_total{cluster="test",instance="data-0",mg_instance="instance_2",outcome="committed",reason="not_in_sync"}'
+        values: '0+2x40'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: MemgraphSyncReplicaUnconfirmed
+        exp_alerts:
+          - exp_labels: {severity: warning, cluster: test, instance: data-0, mg_instance: instance_2, reason: not_in_sync}
+            exp_annotations: {summary: "SYNC replicas keep failing to confirm commits on data-0 in cluster test"}
+
+  - interval: 1m
+    input_series:
+      - series: 'memgraph_replica_recovery_fail_total{cluster="test",instance="data-0",mg_instance="instance_2"}'
+        values: '0 0 1x3'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: MemgraphReplicaRecoveryFailing
+        exp_alerts:
+          - exp_labels: {severity: warning, cluster: test, instance: data-0, mg_instance: instance_2}
+            exp_annotations: {summary: "Recovery of instance_2 in cluster test keeps failing"}
+
+  - interval: 1m
+    input_series:
+      - series: 'memgraph_raft_has_leader{cluster="test",instance="coordinator-1"}'
+        values: '1 1 0x5'
+      - series: 'memgraph_raft_has_leader{cluster="test",instance="coordinator-2"}'
+        values: '1 1 0x5'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: MemgraphNoRaftLeader
+        exp_alerts:
+          - exp_labels: {severity: critical, cluster: test}
+            exp_annotations: {summary: "The coordinators in cluster test have no leader"}
+
+  - interval: 1m
+    input_series:
+      - series: 'memgraph_raft_has_leader{cluster="test",instance="coordinator-1"}'
+        values: '1 1 1'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: MemgraphCoordinatorsDown
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: MemgraphCoordinatorsDown
+        exp_alerts:
+          - exp_labels: {severity: critical, cluster: test}
+            exp_annotations: {summary: "No coordinator reports Raft status"}
+
+  - interval: 1m
+    input_series:
+      - series: 'memgraph_raft_has_leader{cluster="test",instance="coordinator-1"}'
+        values: '1x10'
+      - series: 'memgraph_raft_has_leader{cluster="test",instance="coordinator-2"}'
+        values: '1 0x9'
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: MemgraphCoordinatorPartitioned
+        exp_alerts:
+          - exp_labels: {severity: warning, cluster: test, instance: coordinator-2}
+            exp_annotations: {summary: "Coordinator coordinator-2 in cluster test cannot see the leader"}
+
+  - interval: 1m
+    input_series:
+      - series: 'memgraph_raft_term{cluster="test",instance="coordinator-1"}'
+        values: '1x15 2 3 4 5x5'
+    alert_rule_test:
+      - eval_time: 19m
+        alertname: MemgraphRaftTermChurn
+        exp_alerts:
+          - exp_labels: {severity: warning, cluster: test}
+            exp_annotations: {summary: "4 leader elections in 15 minutes in cluster test"}
+
+  - interval: 1m
+    input_series:
+      - series: 'memgraph_instance_last_response_seconds{cluster="test",instance="coordinator-3",mg_instance="coordinator_1"}'
+        values: '0.5 0.5 10 20 30 40 50'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: MemgraphCoordinatorLagging
+        exp_alerts:
+          - exp_labels: {severity: warning, cluster: test, mg_instance: coordinator_1}
+            exp_annotations: {summary: "Coordinator coordinator_1 has not answered the Raft leader for 40s (cluster test)"}
+
+  - interval: 1m
+    input_series:
+      - series: 'memgraph_query_duration_seconds_count{cluster="test",instance="data-0",database="memgraph",outcome="success"}'
+        values: '0+90x30'
+      - series: 'memgraph_query_duration_seconds_count{cluster="test",instance="data-0",database="memgraph",outcome="failure"}'
+        values: '0+10x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: MemgraphQueryErrorRatioHigh
+        exp_alerts:
+          - exp_labels: {severity: warning, cluster: test, instance: data-0, database: memgraph}
+            exp_annotations: {summary: "10% of queries fail with an error (aborts not included) on memgraph (data-0, cluster test)"}
+
+  - interval: 1m
+    input_series:
+      - series: 'memgraph_aborted_queries_total{cluster="test",instance="data-0",database="memgraph",reason="memory_limit"}'
+        values: '0 0 2x3'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: MemgraphQueriesHitMemoryLimit
+        exp_alerts:
+          - exp_labels: {severity: warning, cluster: test, instance: data-0, database: memgraph}
+            exp_annotations: {summary: "Queries on memgraph (data-0, cluster test) hit the memory limit"}
+
+  - interval: 1m
+    input_series:
+      - series: 'memgraph_aborted_queries_total{cluster="test",instance="data-0",database="memgraph",reason="timeout"}'
+        values: '0+5x30'
+      - series: 'memgraph_query_duration_seconds_count{cluster="test",instance="data-0",database="memgraph",outcome="success"}'
+        values: '0+100x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: MemgraphQueriesTimingOut
+        exp_alerts:
+          - exp_labels: {severity: warning, cluster: test, instance: data-0, database: memgraph}
+            exp_annotations: {summary: "5% of queries time out on memgraph (data-0, cluster test)"}
+
+  - interval: 1m
+    input_series:
+      - series: 'memgraph_memory_tracked_bytes{cluster="test",instance="data-0"}'
+        values: '920x10'
+      - series: 'memgraph_memory_limit_bytes{cluster="test",instance="data-0"}'
+        values: '1000x10'
+    alert_rule_test:
+      - eval_time: 7m
+        alertname: MemgraphMemoryNearLimit
+        exp_alerts:
+          - exp_labels: {severity: warning, cluster: test, instance: data-0}
+            exp_annotations: {summary: "data-0 in cluster test uses 92% of its memory limit"}
+      - eval_time: 7m
+        alertname: MemgraphMemoryCritical
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'memgraph_memory_tracked_bytes{cluster="test",instance="data-0"}'
+        values: '970x10'
+      - series: 'memgraph_memory_limit_bytes{cluster="test",instance="data-0"}'
+        values: '1000x10'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: MemgraphMemoryCritical
+        exp_alerts:
+          - exp_labels: {severity: critical, cluster: test, instance: data-0}
+            exp_annotations: {summary: "data-0 in cluster test uses 97% of its memory limit"}
+
+  - interval: 1m
+    input_series:
+      - series: 'memgraph_unreleased_delta_objects{cluster="test",instance="data-0",database="memgraph"}'
+        values: '20000x10'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: MemgraphUnreleasedDeltasGrowing
+        exp_alerts:
+          - exp_labels: {severity: warning, cluster: test, instance: data-0, database: memgraph}
+            exp_annotations: {summary: "An open transaction is blocking garbage collection on memgraph (data-0, cluster test)"}
+
+  - interval: 1m
+    input_series:
+      - series: 'memgraph_snapshot_failures_total{cluster="test",instance="data-0",database="memgraph",reason="io"}'
+        values: '0 0 1x2'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: MemgraphSnapshotFailing
+        exp_alerts:
+          - exp_labels: {severity: critical, cluster: test, instance: data-0, database: memgraph, reason: io}
+            exp_annotations: {summary: "Snapshots of memgraph on data-0 are failing (io, cluster test)"}
+
+  - interval: 1m
+    input_series:
+      - series: 'memgraph_last_snapshot_timestamp_seconds{cluster="test",instance="data-0",database="memgraph"}'
+        values: '1x420'
+    alert_rule_test:
+      - eval_time: 6h
+        alertname: MemgraphSnapshotStale
+        exp_alerts: []
+      - eval_time: 7h
+        alertname: MemgraphSnapshotStale
+        exp_alerts:
+          - exp_labels: {severity: warning, cluster: test, instance: data-0, database: memgraph}
+            exp_annotations: {summary: "memgraph on data-0 has had no snapshot for 6h 59m 59s (cluster test)"}
+
+  - interval: 1m
+    input_series:
+      - series: 'memgraph_license_expiry_timestamp_seconds{cluster="test",instance="data-0"}'
+        values: '1728000x80'
+    alert_rule_test:
+      - eval_time: 70m
+        alertname: MemgraphLicenceExpiringSoon
+        exp_alerts:
+          - exp_labels: {severity: warning, cluster: test}
+            exp_annotations: {summary: "The licence in cluster test expires in 19d 22h 50m 0s"}
+      - eval_time: 70m
+        alertname: MemgraphLicenceExpiringCritical
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'memgraph_license_expiry_timestamp_seconds{cluster="test",instance="data-0"}'
+        values: '518400x5'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: MemgraphLicenceExpiringCritical
+        exp_alerts:
+          - exp_labels: {severity: critical, cluster: test}
+            exp_annotations: {summary: "The licence in cluster test expires in 5d 23h 58m 0s; after that, enterprise features and metrics stop"}
+      - eval_time: 2m
+        alertname: MemgraphLicenceExpiringSoon
+        exp_alerts: []
+
+  # Another release's deployment: the rules of release "test" ignore it.
+  - interval: 1m
+    input_series:
+      - series: 'memgraph_accepts_writes{cluster="other",instance="data-0"}'
+        values: '1x6'
+      - series: 'memgraph_accepts_writes{cluster="other",instance="data-1"}'
+        values: '1x6'
+      - series: 'memgraph_raft_has_leader{cluster="other",instance="coordinator-1"}'
+        values: '0x6'
+      - series: 'memgraph_replica_state{cluster="other",instance="data-0",mg_instance="instance_2",database="memgraph",state="diverged"}'
+        values: '1x6'
+      - series: 'memgraph_memory_tracked_bytes{cluster="other",instance="data-0"}'
+        values: '990x6'
+      - series: 'memgraph_memory_limit_bytes{cluster="other",instance="data-0"}'
+        values: '1000x6'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: MemgraphWriteableMainsNotOne
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: MemgraphNoRaftLeader
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: MemgraphReplicaDiverged
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: MemgraphMemoryCritical
+        exp_alerts: []

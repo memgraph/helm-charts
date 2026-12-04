@@ -67,6 +67,20 @@ check "standalone provisions no HA or replication rules" 0 \
   "$(count 'alert: Memgraph(WriteableMains|Failover|Replica|SyncReplica|StrictSync|NoRaft|Coordinator|RaftTerm|MixedVersions)' \
     "$(render "$STANDALONE" "${ENABLED[@]}" "${DIRECT[@]}")")"
 
+# Unit tests: every rule fires on the series it watches, and only for its own
+# release. promtool runs in the Prometheus image, so it needs Docker.
+tests="$(mktemp -d)"
+trap 'rm -rf "$tests"' EXIT
+render "$HA" "${ENABLED[@]}" "${DIRECT[@]}" | sed -n '/^spec:/,$p' | tail -n +2 | sed 's/^  //' >"$tests/rules.yml"
+cp scripts/memgraph-alerts-test.yml "$tests/test.yml"
+if tar -C "$tests" -c . | docker run --rm -i --entrypoint sh prom/prometheus:v3.5.0 \
+    -c 'mkdir /tmp/t && tar -x -C /tmp/t && promtool test rules /tmp/t/test.yml'; then
+  echo "ok       promtool unit tests"
+else
+  echo "NOT OK   promtool unit tests" >&2
+  failures=$((failures + 1))
+fi
+
 if ((failures > 0)); then
   echo "${failures} check(s) failed" >&2
   exit 1
