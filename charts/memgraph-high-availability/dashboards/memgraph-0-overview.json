@@ -1,0 +1,1013 @@
+{
+  "uid": "memgraph-0-overview",
+  "title": "Memgraph overview",
+  "tags": [
+    "memgraph"
+  ],
+  "schemaVersion": 39,
+  "refresh": "10s",
+  "links": [
+    {
+      "type": "dashboards",
+      "tags": [
+        "memgraph"
+      ],
+      "asDropdown": true,
+      "title": "Memgraph dashboards",
+      "includeVars": true,
+      "keepTime": true
+    }
+  ],
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "type": "datasource",
+        "query": "prometheus"
+      },
+      {
+        "name": "cluster",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "query": "label_values(memgraph_build_info, cluster)",
+        "refresh": 2,
+        "description": "The cluster label your scrape config sets; empty if it sets none."
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Instances down",
+      "description": "Memgraph scrape targets that are not answering. A target counts for 7 days after its last scrape.",
+      "targets": [
+        {
+          "expr": "count((up{cluster=~\"$cluster\"} and on (instance) max by (instance) (max_over_time(memgraph_build_info{cluster=~\"$cluster\"}[7d]))) == 0) or vector(0)",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "links": [
+            {
+              "title": "Open topology and failover",
+              "url": "/d/memgraph-1-topology?${__url_time_range}&${datasource:queryparam}&${cluster:queryparam}"
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "background",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "gridPos": {
+        "w": 3,
+        "h": 4,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Writeable mains",
+      "description": "How many instances accept writes. 1 is healthy; 0 means nothing accepts writes, 2 or more is split brain.",
+      "targets": [
+        {
+          "expr": "count(memgraph_accepts_writes{cluster=~\"$cluster\"} == 1) or vector(0)",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "transparent"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "0",
+                  "color": "red",
+                  "index": 0
+                },
+                "1": {
+                  "text": "1",
+                  "color": "green",
+                  "index": 1
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 2.0,
+                "to": null,
+                "result": {
+                  "text": "2+",
+                  "color": "red"
+                }
+              }
+            }
+          ],
+          "links": [
+            {
+              "title": "Open topology and failover",
+              "url": "/d/memgraph-1-topology?${__url_time_range}&${datasource:queryparam}&${cluster:queryparam}"
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "background",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "gridPos": {
+        "w": 3,
+        "h": 4,
+        "x": 3,
+        "y": 0
+      },
+      "id": 2,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Raft leader",
+      "description": "Red when any coordinator has no Raft leader: one coordinator cut off, or the majority lost, when no failover can happen (Has leader shows which). Also red when every coordinator is down. Not HA when there are no coordinators.",
+      "targets": [
+        {
+          "expr": "min(memgraph_raft_has_leader{cluster=~\"$cluster\"}) or 0 * count(max_over_time(memgraph_raft_has_leader{cluster=~\"$cluster\"}[7d]))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "transparent"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "Leader",
+                  "color": "green",
+                  "index": 0
+                },
+                "0": {
+                  "text": "No leader",
+                  "color": "red",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "noValue": "Not HA",
+          "links": [
+            {
+              "title": "Open topology and failover",
+              "url": "/d/memgraph-1-topology?${__url_time_range}&${datasource:queryparam}&${cluster:queryparam}"
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "background",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "gridPos": {
+        "w": 3,
+        "h": 4,
+        "x": 6,
+        "y": 0
+      },
+      "id": 3,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Replicas behind",
+      "description": "SYNC and STRICT_SYNC replicas that are not caught up, and any diverged replica (red). ASYNC replicas catch up in rounds, so only divergence counts for them.",
+      "targets": [
+        {
+          "expr": "count(max by (mg_instance) (memgraph_replica_state{state=~\"invalid|recovery\",mode!=\"async\",cluster=~\"$cluster\"}) == 1) or vector(0)",
+          "legendFormat": "behind",
+          "instant": true,
+          "range": false
+        },
+        {
+          "expr": "count(max by (mg_instance) (memgraph_replica_state{state=\"diverged\",cluster=~\"$cluster\"}) == 1) or vector(0)",
+          "legendFormat": "diverged",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          },
+          "links": [
+            {
+              "title": "Open replication health",
+              "url": "/d/memgraph-2-replication?${__url_time_range}&${datasource:queryparam}&${cluster:queryparam}"
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "diverged"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "background",
+        "textMode": "value_and_name",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "gridPos": {
+        "w": 3,
+        "h": 4,
+        "x": 9,
+        "y": 0
+      },
+      "id": 4,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Last snapshot",
+      "description": "Age of the stalest database's last snapshot: orange over 1 hour, red over 6. Failures: red if any snapshot failed in the last 30 minutes.",
+      "targets": [
+        {
+          "expr": "time() - min(memgraph_last_snapshot_timestamp_seconds{cluster=~\"$cluster\"} > 0)",
+          "legendFormat": "age",
+          "instant": true,
+          "range": false
+        },
+        {
+          "expr": "(sum(increase(memgraph_snapshot_failures_total{cluster=~\"$cluster\"}[30m])) > 0) or vector(0)",
+          "legendFormat": "failures",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 3600
+              },
+              {
+                "color": "red",
+                "value": 21600
+              }
+            ]
+          },
+          "noValue": "none",
+          "links": [
+            {
+              "title": "Open memory and storage",
+              "url": "/d/memgraph-4-memory?${__url_time_range}&${datasource:queryparam}&${cluster:queryparam}"
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "failures"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "OK",
+                        "color": "green",
+                        "index": 0
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 1.0,
+                      "to": null,
+                      "result": {
+                        "text": "failing",
+                        "color": "red"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "background",
+        "textMode": "value_and_name",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "gridPos": {
+        "w": 3,
+        "h": 4,
+        "x": 12,
+        "y": 0
+      },
+      "id": 5,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Restarts (1h)",
+      "description": "Container restarts of Memgraph pods; outside Kubernetes, Memgraph process restarts. An instance that restarts after its resident memory climbs to the container or host limit was likely killed for running out of memory; see Resident memory.",
+      "targets": [
+        {
+          "expr": "sum(round(increase(kube_pod_container_status_restarts_total[1h])) * on (namespace, pod) group_left () max by (namespace, pod) (max_over_time(memgraph_build_info{cluster=~\"$cluster\"}[1h]))) or sum(changes(process_start_time_seconds{cluster=~\"$cluster\"}[1h]))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#6e6e6e",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          },
+          "links": [
+            {
+              "title": "Open memory and storage",
+              "url": "/d/memgraph-4-memory?${__url_time_range}&${datasource:queryparam}&${cluster:queryparam}"
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "background",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "gridPos": {
+        "w": 3,
+        "h": 4,
+        "x": 15,
+        "y": 0
+      },
+      "id": 6,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Uptime",
+      "description": "Time since the most recently started Memgraph pod or process started; orange under 10 minutes. A restart after resident memory climbs to the container limit is likely an out-of-memory kill.",
+      "targets": [
+        {
+          "expr": "time() - max(kube_pod_container_state_started * on (namespace, pod) group_left () max by (namespace, pod) (memgraph_build_info{cluster=~\"$cluster\"})) or time() - max(process_start_time_seconds{cluster=~\"$cluster\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#6e6e6e",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0
+              },
+              {
+                "color": "green",
+                "value": 600
+              }
+            ]
+          },
+          "links": [
+            {
+              "title": "Open memory and storage",
+              "url": "/d/memgraph-4-memory?${__url_time_range}&${datasource:queryparam}&${cluster:queryparam}"
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "background",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "gridPos": {
+        "w": 3,
+        "h": 4,
+        "x": 18,
+        "y": 0
+      },
+      "id": 7,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Version",
+      "description": "The Memgraph version the instances run. Two versions mean a rolling upgrade is in progress or stuck.",
+      "targets": [
+        {
+          "expr": "count by (version) (memgraph_build_info{cluster=~\"$cluster\"})",
+          "legendFormat": "{{version}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "links": [
+            {
+              "title": "Open topology and failover",
+              "url": "/d/memgraph-1-topology?${__url_time_range}&${datasource:queryparam}&${cluster:queryparam}"
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "none",
+        "textMode": "name",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "gridPos": {
+        "w": 3,
+        "h": 4,
+        "x": 21,
+        "y": 0
+      },
+      "id": 8,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Licence",
+      "description": "Time until the enterprise licence expires. Orange under 30 days, red under 7.",
+      "targets": [
+        {
+          "expr": "min(memgraph_license_expiry_timestamp_seconds{cluster=~\"$cluster\"}) - time()",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 604800
+              },
+              {
+                "color": "green",
+                "value": 2592000
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "range",
+              "options": {
+                "from": 1000000000000.0,
+                "to": null,
+                "result": {
+                  "text": "No expiry",
+                  "color": "green"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "background",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "gridPos": {
+        "w": 3,
+        "h": 5,
+        "x": 0,
+        "y": 4
+      },
+      "id": 9,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "bargauge",
+      "title": "Memory used",
+      "description": "Each data instance's tracked memory against its memory limit. Writes fail at 100%.",
+      "targets": [
+        {
+          "expr": "label_replace(memgraph_memory_tracked_bytes{cluster=~\"$cluster\"} / (memgraph_memory_limit_bytes{cluster=~\"$cluster\"} > 0) and on (instance) (max by (instance) (memgraph_replication_role{cluster=~\"$cluster\"}) == 1), \"instance\", \"$1-$2\", \"instance\", \"memgraph-(data|coord)[a-z]*-([0-9]+)-0\")",
+          "legendFormat": "{{instance}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.8
+              },
+              {
+                "color": "red",
+                "value": 0.9
+              }
+            ]
+          },
+          "max": 1,
+          "min": 0,
+          "links": [
+            {
+              "title": "Open memory and storage",
+              "url": "/d/memgraph-4-memory?${__url_time_range}&${datasource:queryparam}&${cluster:queryparam}"
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "left",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "text": {
+          "titleSize": 14,
+          "valueSize": 16
+        }
+      },
+      "gridPos": {
+        "w": 5,
+        "h": 5,
+        "x": 3,
+        "y": 4
+      },
+      "id": 10,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "bargauge",
+      "title": "CPU",
+      "description": "CPU cores used by each data instance's pod. Coordinators are left out; the queries dashboard shows every pod. Kubernetes only.",
+      "targets": [
+        {
+          "expr": "label_replace(sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{container!=\"\"}[2m])) * on (namespace, pod) group_left () max by (namespace, pod) (memgraph_replication_role{cluster=~\"$cluster\"} == 1), \"pod\", \"$1-$2\", \"pod\", \"memgraph-(data|coord)[a-z]*-([0-9]+)-0\")",
+          "legendFormat": "{{pod}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: cores",
+          "decimals": 2,
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "noValue": "Kubernetes only",
+          "links": [
+            {
+              "title": "Open query performance",
+              "url": "/d/memgraph-3-queries?${__url_time_range}&${datasource:queryparam}&${cluster:queryparam}"
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "left",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "text": {
+          "titleSize": 14,
+          "valueSize": 16
+        }
+      },
+      "gridPos": {
+        "w": 4,
+        "h": 5,
+        "x": 8,
+        "y": 4
+      },
+      "id": 11,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Queries per second",
+      "description": "Queries per second, successful and failed.",
+      "targets": [
+        {
+          "expr": "sum(rate(memgraph_query_duration_seconds_count{database!=\"\",cluster=~\"$cluster\"}[$__rate_interval]))",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "links": [
+            {
+              "title": "Open query performance",
+              "url": "/d/memgraph-3-queries?${__url_time_range}&${datasource:queryparam}&${cluster:queryparam}"
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "area",
+        "colorMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "gridPos": {
+        "w": 4,
+        "h": 5,
+        "x": 12,
+        "y": 4
+      },
+      "id": 12,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Query latency p99",
+      "description": "Time within which 99% of queries finish on the server, failures included. Orange over 1 s, red over 5 s.",
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(memgraph_query_duration_seconds_bucket{database!=\"\",cluster=~\"$cluster\"}[$__rate_interval]) ))",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 5
+              }
+            ]
+          },
+          "links": [
+            {
+              "title": "Open query performance",
+              "url": "/d/memgraph-3-queries?${__url_time_range}&${datasource:queryparam}&${cluster:queryparam}"
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "area",
+        "colorMode": "background",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "gridPos": {
+        "w": 4,
+        "h": 5,
+        "x": 16,
+        "y": 4
+      },
+      "id": 13,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Error ratio",
+      "description": "Share of queries that fail, for any reason. Orange above 1%, red above 5%.",
+      "targets": [
+        {
+          "expr": "sum(rate(memgraph_query_duration_seconds_count{database!=\"\",outcome!=\"success\",cluster=~\"$cluster\"}[$__rate_interval])) / sum(rate(memgraph_query_duration_seconds_count{database!=\"\",cluster=~\"$cluster\"}[$__rate_interval]))",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.01
+              },
+              {
+                "color": "red",
+                "value": 0.05
+              }
+            ]
+          },
+          "links": [
+            {
+              "title": "Open query performance",
+              "url": "/d/memgraph-3-queries?${__url_time_range}&${datasource:queryparam}&${cluster:queryparam}"
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "area",
+        "colorMode": "background",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "gridPos": {
+        "w": 4,
+        "h": 5,
+        "x": 20,
+        "y": 4
+      },
+      "id": 14,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    }
+  ]
+}

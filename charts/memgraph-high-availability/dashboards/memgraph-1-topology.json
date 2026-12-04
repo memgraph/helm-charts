@@ -1,0 +1,1058 @@
+{
+  "uid": "memgraph-1-topology",
+  "title": "Memgraph HA: topology, failover, and coordinators",
+  "tags": [
+    "memgraph"
+  ],
+  "schemaVersion": 39,
+  "refresh": "10s",
+  "links": [
+    {
+      "type": "dashboards",
+      "tags": [
+        "memgraph"
+      ],
+      "asDropdown": true,
+      "title": "Memgraph dashboards",
+      "includeVars": true,
+      "keepTime": true
+    }
+  ],
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "type": "datasource",
+        "query": "prometheus"
+      },
+      {
+        "name": "cluster",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "query": "label_values(memgraph_build_info, cluster)",
+        "refresh": 2,
+        "description": "The cluster label your scrape config sets; empty if it sets none."
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "state-timeline",
+      "title": "Instance health",
+      "description": "Whether each instance answers the coordinators. Empty when there is no leader.",
+      "targets": [
+        {
+          "expr": "min by (mg_instance) (memgraph_instance_up{cluster=~\"$cluster\"})",
+          "legendFormat": "{{mg_instance}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 80
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "transparent"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "up",
+                  "color": "green",
+                  "index": 0
+                },
+                "0": {
+                  "text": "down",
+                  "color": "red",
+                  "index": 1
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "showValue": "never",
+        "mergeValues": true,
+        "rowHeight": 0.8
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "state-timeline",
+      "title": "Current main (coordinator view)",
+      "description": "The instance the coordinator leader treats as main. Exactly one row is purple in a healthy cluster; a change is a failover. Compare with Writeable mains, which is what the data instances themselves report.",
+      "targets": [
+        {
+          "expr": "min by (mg_instance) (memgraph_instance_is_main{cluster=~\"$cluster\"})",
+          "legendFormat": "{{mg_instance}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 80
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "transparent"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "main",
+                  "color": "purple",
+                  "index": 0
+                },
+                "0": {
+                  "text": "replica",
+                  "color": "#6e6e6e",
+                  "index": 1
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "showValue": "never",
+        "mergeValues": true,
+        "rowHeight": 0.8
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 0
+      },
+      "id": 2,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "state-timeline",
+      "title": "Writeable mains",
+      "description": "How many instances accept writes. 1 is healthy; 0 means nothing accepts writes, 2 or more is split brain.",
+      "targets": [
+        {
+          "expr": "count(memgraph_accepts_writes{cluster=~\"$cluster\"} == 1) or vector(0)",
+          "legendFormat": "writeable mains"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 80
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "transparent"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "0",
+                  "color": "red",
+                  "index": 0
+                },
+                "1": {
+                  "text": "1",
+                  "color": "green",
+                  "index": 1
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 2.0,
+                "to": null,
+                "result": {
+                  "text": "2+",
+                  "color": "red"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "showValue": "always",
+        "mergeValues": true,
+        "rowHeight": 0.8
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 6,
+        "x": 0,
+        "y": 8
+      },
+      "id": 3,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "state-timeline",
+      "title": "Has leader",
+      "description": "Whether each coordinator knows a leader. Normally every row reads leader known. One red row means that coordinator is cut off from the others; all red means the coordinators have lost their majority and can't fail over.",
+      "targets": [
+        {
+          "expr": "memgraph_raft_has_leader{cluster=~\"$cluster\"}",
+          "legendFormat": "{{instance}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 80
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "transparent"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "leader known",
+                  "color": "green",
+                  "index": 0
+                },
+                "0": {
+                  "text": "no leader",
+                  "color": "red",
+                  "index": 1
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "showValue": "never",
+        "mergeValues": true,
+        "rowHeight": 0.8
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 6,
+        "x": 12,
+        "y": 8
+      },
+      "id": 4,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "state-timeline",
+      "title": "Current leader",
+      "description": "The coordinator that leads the Raft cluster. Exactly one row is purple; a change is a leader election (see Elections).",
+      "targets": [
+        {
+          "expr": "min by (mg_instance) (memgraph_instance_is_leader{cluster=~\"$cluster\"})",
+          "legendFormat": "{{mg_instance}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "fillOpacity": 80
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "transparent"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "leader",
+                  "color": "purple",
+                  "index": 0
+                },
+                "0": {
+                  "text": "follower",
+                  "color": "#6e6e6e",
+                  "index": 1
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "showValue": "never",
+        "mergeValues": true,
+        "rowHeight": 0.8
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 7,
+        "x": 0,
+        "y": 14
+      },
+      "id": 5,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Last response age",
+      "description": "Seconds since each instance last answered the coordinators. The red line is when they mark it down (5 s by default).",
+      "targets": [
+        {
+          "expr": "max by (mg_instance) (memgraph_instance_last_response_seconds{cluster=~\"$cluster\"}) and on (mg_instance) (min by (mg_instance) (memgraph_instance_up{cluster=~\"$cluster\"}) == 1)",
+          "legendFormat": "{{mg_instance}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "axisSoftMax": 6,
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 5
+              }
+            ]
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(.* )?none( .*)?$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e6e6e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 7,
+        "x": 12,
+        "y": 14
+      },
+      "id": 6,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Failovers",
+      "description": "Failover attempts in each interval of the graph, by outcome. Normally none. A failed failover is retried on every health check, so one outage can show many failed attempts.",
+      "targets": [
+        {
+          "expr": "sum(clamp_min(last_over_time(memgraph_successful_failovers_total{cluster=~\"$cluster\"}[$__interval]) - memgraph_successful_failovers_total{cluster=~\"$cluster\"} offset $__interval, 0))",
+          "legendFormat": "succeeded"
+        },
+        {
+          "expr": "sum(clamp_min(last_over_time(memgraph_raft_failed_failovers_total{cluster=~\"$cluster\"}[$__interval]) - memgraph_raft_failed_failovers_total{cluster=~\"$cluster\"} offset $__interval, 0))",
+          "legendFormat": "failed: raft"
+        },
+        {
+          "expr": "sum(clamp_min(last_over_time(memgraph_no_alive_instance_failed_failovers_total{cluster=~\"$cluster\"}[$__interval]) - memgraph_no_alive_instance_failed_failovers_total{cluster=~\"$cluster\"} offset $__interval, 0))",
+          "legendFormat": "failed: no alive instance"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "axisSoftMax": 1
+          },
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "succeeded"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "failed: raft"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "failed: no alive instance"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(.* )?none( .*)?$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e6e6e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "interval": "1m",
+      "gridPos": {
+        "w": 12,
+        "h": 6,
+        "x": 0,
+        "y": 21
+      },
+      "id": 7,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Elections",
+      "description": "Raft leader elections in each interval of the graph. Normally none. Current leader shows who won.",
+      "targets": [
+        {
+          "expr": "clamp_min(max(last_over_time(memgraph_raft_term{cluster=~\"$cluster\"}[$__interval])) - max(memgraph_raft_term{cluster=~\"$cluster\"} offset $__interval), 0)",
+          "legendFormat": "elections"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "axisSoftMax": 1
+          },
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "elections"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(.* )?none( .*)?$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e6e6e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "interval": "1m",
+      "gridPos": {
+        "w": 12,
+        "h": 6,
+        "x": 12,
+        "y": 21
+      },
+      "id": 8,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Failover RPC failures",
+      "description": "Failed calls from the coordinator leader to data instances, per minute, by call. Normally none.",
+      "targets": [
+        {
+          "expr": "(round(sum by (rpc) (increase(label_replace({__name__=~\"memgraph_.*_rpc_fail_total\",__name__!=\"memgraph_state_check_rpc_fail_total\",cluster=~\"$cluster\"}, \"rpc\", \"$1\", \"__name__\", \"memgraph_(.*)_rpc_fail_total\")[$__rate_interval:$__interval]))) > 0) or (label_replace(0 * count({__name__=~\"memgraph_.*_rpc_fail_total\",__name__!=\"memgraph_state_check_rpc_fail_total\",cluster=~\"$cluster\"}), \"rpc\", \"none failed\", \"\", \"\") unless on () (round(sum by (rpc) (increase(label_replace({__name__=~\"memgraph_.*_rpc_fail_total\",__name__!=\"memgraph_state_check_rpc_fail_total\",cluster=~\"$cluster\"}, \"rpc\", \"$1\", \"__name__\", \"memgraph_(.*)_rpc_fail_total\")[$__rate_interval:$__interval]))) > 0))",
+          "legendFormat": "{{rpc}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "axisSoftMax": 1
+          },
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(.* )?none( .*)?$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e6e6e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "interval": "1m",
+      "gridPos": {
+        "w": 12,
+        "h": 6,
+        "x": 0,
+        "y": 27
+      },
+      "id": 9,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Failover decision time p99",
+      "description": "Time to choose a new main and commit it through Raft, failed attempts included.",
+      "targets": [
+        {
+          "expr": "label_replace(histogram_quantile(0.99, sum by (le) (rate(memgraph_data_failover_seconds_bucket{cluster=~\"$cluster\"}[$__rate_interval]) )) >= 0, \"series\", \"p99\", \"\", \"\") or on () label_replace(0 * count(memgraph_data_failover_seconds_count{cluster=~\"$cluster\"}), \"series\", \"no failovers\", \"\", \"\")",
+          "legendFormat": "{{series}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "axisSoftMax": 1
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(.* )?none( .*)?$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e6e6e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 6,
+        "x": 12,
+        "y": 27
+      },
+      "id": 10,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Follower lag",
+      "description": "Raft log entries each follower coordinator is behind the leader. Normally near 0.",
+      "targets": [
+        {
+          "expr": "max by (mg_instance) (memgraph_raft_follower_lag_entries{cluster=~\"$cluster\"})",
+          "legendFormat": "{{mg_instance}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "axisSoftMax": 10
+          },
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(.* )?none( .*)?$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e6e6e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 7,
+        "x": 0,
+        "y": 33
+      },
+      "id": 11,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Follower last response",
+      "description": "Seconds since each follower coordinator last answered the leader. Healthy: under 1 s; below that, the slow drift is scrape timing. Red line at 5 s.",
+      "targets": [
+        {
+          "expr": "max by (mg_instance) (memgraph_instance_last_response_seconds{cluster=~\"$cluster\", mg_instance=~\"coordinator_.*\"})",
+          "legendFormat": "{{mg_instance}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "axisSoftMax": 1,
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 5
+              }
+            ]
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(.* )?none( .*)?$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e6e6e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 7,
+        "x": 12,
+        "y": 33
+      },
+      "id": 12,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Health check latency p99",
+      "description": "Time the coordinator leader's health check of each data instance takes, p99. A rise means a slow network or an overloaded instance, before it is marked down.",
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.99, sum by (le, mg_instance) (rate(memgraph_state_check_rpc_seconds_bucket{cluster=~\"$cluster\"}[$__rate_interval]) )) >= 0",
+          "legendFormat": "{{mg_instance}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "showPoints": "never"
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(.* )?none( .*)?$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e6e6e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 9,
+        "x": 0,
+        "y": 40
+      },
+      "id": 13,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Coordinator memory",
+      "description": "Resident memory (RSS) of each coordinator. Coordinators hold the cluster state, not graph data, so this should stay small and flat.",
+      "targets": [
+        {
+          "expr": "memgraph_memory_res_bytes{cluster=~\"$cluster\"} and on (instance) (max by (instance) (memgraph_replication_role{cluster=~\"$cluster\"}) == 0)",
+          "legendFormat": "{{instance}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "showPoints": "never"
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(.* )?none( .*)?$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e6e6e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 9,
+        "x": 12,
+        "y": 40
+      },
+      "id": 14,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "table",
+      "title": "Versions",
+      "description": "One row per instance that is up. During a rolling upgrade, sort by version to find the instances still on the old one.",
+      "targets": [
+        {
+          "expr": "max by (instance, version, build_type) (memgraph_build_info{cluster=~\"$cluster\"})",
+          "legendFormat": "",
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Value": true
+            },
+            "indexByName": {
+              "instance": 0,
+              "version": 1,
+              "build_type": 2
+            },
+            "renameByName": {
+              "build_type": "build type"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "instance"
+              }
+            ]
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "version"
+              }
+            ]
+          }
+        }
+      ],
+      "gridPos": {
+        "w": 24,
+        "h": 9,
+        "x": 0,
+        "y": 49
+      },
+      "id": 15,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    }
+  ]
+}

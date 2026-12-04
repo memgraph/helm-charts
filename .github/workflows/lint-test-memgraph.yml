@@ -7,6 +7,7 @@ on:
       - 'scripts/verify-metrics-format.sh'
       - 'scripts/verify-instance-label.sh'
       - 'scripts/lib.sh'
+      - 'scripts/verify-dashboards.sh'
       - '.github/workflows/lint-test-memgraph.yml'
 
 
@@ -34,6 +35,8 @@ jobs:
 
       - name: Verify the instance label
         run: ./scripts/verify-instance-label.sh
+      - name: Verify the Memgraph dashboards
+        run: ./scripts/verify-dashboards.sh
 
       - name: Set up chart-testing
         uses: helm/chart-testing-action@720270857a28afd41e2426521a7801db09e9b510 # v2.9.0
