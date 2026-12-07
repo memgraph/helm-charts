@@ -31,6 +31,7 @@ data:
               - memgraph-coordinator-{{ .id }}.{{ $.Release.Namespace }}.svc.{{ $.Values.clusterDomain }}:{{ $.Values.ports.metricsPort }}
             labels:
               instance: memgraph-coordinator-{{ .id }}-0
+              namespace: {{ $.Release.Namespace | quote }}
               cluster: {{ $.Values.prometheus.cluster | default $.Release.Name | quote }}
           {{- end }}
           {{- range $.Values.data }}
@@ -38,6 +39,7 @@ data:
               - memgraph-data-{{ .id }}.{{ $.Release.Namespace }}.svc.{{ $.Values.clusterDomain }}:{{ $.Values.ports.metricsPort }}
             labels:
               instance: memgraph-data-{{ .id }}-0
+              namespace: {{ $.Release.Namespace | quote }}
               cluster: {{ $.Values.prometheus.cluster | default $.Release.Name | quote }}
           {{- end }}
       {{- else }}

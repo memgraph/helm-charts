@@ -30,6 +30,7 @@ data:
               - {{ include "memgraph.fullname" . }}.{{ .Release.Namespace }}.svc.cluster.local:{{ .Values.service.httpPortMonitoring }}
             labels:
               instance: {{ include "memgraph.fullname" . }}-0
+              namespace: {{ .Release.Namespace | quote }}
               cluster: {{ .Values.prometheus.cluster | default .Release.Name | quote }}
       {{- else }}
       - job_name: memgraph-exporter
