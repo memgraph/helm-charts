@@ -642,10 +642,10 @@
     {
       "type": "stat",
       "title": "Licence",
-      "description": "Time until the enterprise licence expires. Orange under 30 days, red under 7.",
+      "description": "Time until the enterprise licence expires. Orange under 30 days, red under 7, and Expired for 7 days after it lapses.",
       "targets": [
         {
-          "expr": "min(memgraph_license_expiry_timestamp_seconds{cluster=~\"$cluster\"}) - time()",
+          "expr": "min(last_over_time(memgraph_license_expiry_timestamp_seconds{cluster=~\"$cluster\"}[7d])) - time()",
           "legendFormat": "",
           "instant": true,
           "range": false
@@ -672,6 +672,17 @@
             ]
           },
           "mappings": [
+            {
+              "type": "range",
+              "options": {
+                "from": null,
+                "to": 0,
+                "result": {
+                  "text": "Expired",
+                  "color": "red"
+                }
+              }
+            },
             {
               "type": "range",
               "options": {
