@@ -72,6 +72,8 @@ for chart in "$STANDALONE" "$HA"; do
   rendered="$(render "$chart" "${VMAGENT[@]}")"
   check "${chart} vmagent keeps the cluster label over external labels" 1 \
     "$(count '^[[:space:]]*honor_labels: true$' "$rendered")"
+  check "${chart} vmagent reloads its scrape config" 1 \
+    "$(count '^[[:space:]]*- -promscrape.configCheckInterval=30s$' "$rendered")"
   rendered="$(render "$chart" "${VMAGENT[@]}" --set-string prometheus.cluster=2024)"
   expected=1
   [[ "$chart" == "$HA" ]] && expected=5
