@@ -149,7 +149,8 @@ memgraphConfig:
 # When resources.limits.memory is set and this list has no --memory-limit or
 # --memory_limit, the chart adds --memory-limit at 90% of the container limit, so
 # Memgraph refuses queries before the kernel kills the container. If you set
-# --memory-limit yourself, keep it below the container limit. See the `resources` section in this file about pod memory and CPU limits.
+# --memory-limit yourself, keep it below the container limit. See the `resources` section
+# in this file about pod memory and CPU limits.
 # If vectorRemote.enabled=true, add the following flags to memgraphConfig:
 # - "--monitoring-port=<service.websocketPortMonitoring>"
 # - "--monitoring-address=0.0.0.0"
