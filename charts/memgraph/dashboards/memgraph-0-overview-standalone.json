@@ -46,10 +46,10 @@
     {
       "type": "stat",
       "title": "Instances down",
-      "description": "Memgraph instances that reported metrics in the last hour but no longer do, including pods that are gone.",
+      "description": "Memgraph instances that don't answer scrapes, or, in Kubernetes, Memgraph pods missing from their StatefulSet, whichever is larger.",
       "targets": [
         {
-          "expr": "count(max by (cluster, instance) (max_over_time(memgraph_build_info{cluster=~\"$cluster\"}[1h])) unless on (cluster, instance) memgraph_build_info) or vector(0)",
+          "expr": "max(label_replace(count((up{cluster=~\"$cluster\"} == 0) and on (cluster, instance) max by (cluster, instance) (max_over_time(memgraph_build_info{cluster=~\"$cluster\"}[7d]))) or vector(0), \"signal\", \"scrape\", \"\", \"\") or label_replace(sum((max by (namespace, statefulset) (kube_statefulset_replicas{statefulset=~\".*memgraph.*\"}) - max by (namespace, statefulset) (kube_statefulset_status_replicas_ready{statefulset=~\".*memgraph.*\"})) * on (namespace) group_left () max by (namespace) (max_over_time(memgraph_build_info{cluster=~\"$cluster\"}[7d]))) or vector(0), \"signal\", \"pods\", \"\", \"\"))",
           "legendFormat": "",
           "instant": true,
           "range": false
