@@ -135,6 +135,8 @@ vmagentRemote:
 
 When `scrapeMemgraphDirectly=true`, the chart runs each instance with `--metrics-format=OpenMetrics` and exposes the metrics port automatically (for the standalone chart you do not need to set `service.enableHttpMonitoring`). All other `vmagentRemote` / `vectorRemote` settings are the same as the examples below. The metrics endpoint is served over plain HTTP.
 
+Each directly scraped series carries `instance` set to the pod name, such as `memgraph-data-0-0`, and `cluster` set to `prometheus.cluster`, or the release name if that is empty. Series that vmagent scrapes also carry `namespace`. Earlier chart versions set `instance` to the scraped address, so update any alerts or recording rules that match on it.
+
 Whenever the chart provisions a scraper it pins `--metrics-format` to match it: `OpenMetrics` with `scrapeMemgraphDirectly=true`, `JSON` with `prometheus.enabled=true`, because that is the format the `mg-exporter` reads. Memgraph 3.13 changes the server-side default from `JSON` to `OpenMetrics`, so a chart that leaves the flag unset hands the exporter a payload it cannot parse. With neither switch set the chart pins nothing and Memgraph uses its own default. If you set both, `scrapeMemgraphDirectly` wins and the instances serve OpenMetrics. Setting `--metrics-format` yourself takes precedence in the standalone chart; the HA chart rejects it, so configure the switches instead.
 
 ### In-cluster scraping with kube-prometheus-stack
