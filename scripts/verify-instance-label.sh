@@ -64,6 +64,9 @@ check "standalone vmagent labels the pod" 1 \
   "$(count '^[[:space:]]*instance: test-memgraph-0$' "$rendered")"
 
 for chart in "$STANDALONE" "$HA"; do
+  rendered="$(render "$chart" "${VMAGENT[@]}")"
+  check "${chart} vmagent keeps the cluster label over external labels" 1 \
+    "$(count '^[[:space:]]*honor_labels: true$' "$rendered")"
   rendered="$(render "$chart" "${VMAGENT[@]}" --set-string prometheus.cluster=2024)"
   check "${chart} vmagent keeps a numeric cluster a string" 0 \
     "$(count '^[[:space:]]*cluster: 2024$' "$rendered")"

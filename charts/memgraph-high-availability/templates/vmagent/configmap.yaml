@@ -24,6 +24,7 @@ data:
       # serves Prometheus/OpenMetrics text instead of the legacy JSON.
       - job_name: memgraph
         metrics_path: /metrics
+        honor_labels: true
         static_configs:
           {{- range $.Values.coordinators }}
           - targets:
