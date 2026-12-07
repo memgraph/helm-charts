@@ -12,10 +12,16 @@ DIRECT=(--set scrapeMemgraphDirectly=true)
 
 failures=0
 
+# A chart that provisions no rules has no template for --show-only to find.
 render() {
-  local chart="$1"
+  local chart="$1" out
   shift
-  helm template test "$chart" "$@" --show-only templates/prometheusrule-memgraph.yaml 2>/dev/null || true
+  if out="$(helm template test "$chart" "$@" --show-only templates/prometheusrule-memgraph.yaml 2>&1)"; then
+    echo "$out"
+  elif [[ "$out" != *"could not find template"* ]]; then
+    echo "$out" >&2
+    return 1
+  fi
 }
 
 count() {
@@ -42,10 +48,10 @@ check() {
 
 for chart in "$STANDALONE" "$HA"; do
   helm template test "$chart" >/dev/null
-  check "${chart} provisions no rules unless enabled" 0 \
-    "$(count '^kind: PrometheusRule$' "$(render "$chart" "${DIRECT[@]}")")"
-  check "${chart} provisions no rules through the exporter" 0 \
-    "$(count '^kind: PrometheusRule$' "$(render "$chart" "${ENABLED[@]}")")"
+  rendered="$(render "$chart" "${DIRECT[@]}")"
+  check "${chart} provisions no rules unless enabled" 0 "$(count '^kind: PrometheusRule$' "$rendered")"
+  rendered="$(render "$chart" "${ENABLED[@]}")"
+  check "${chart} provisions no rules through the exporter" 0 "$(count '^kind: PrometheusRule$' "$rendered")"
 
   rendered="$(render "$chart" "${ENABLED[@]}" "${DIRECT[@]}")"
   check "${chart} rules carry the kube-prometheus-stack release label" 1 \
