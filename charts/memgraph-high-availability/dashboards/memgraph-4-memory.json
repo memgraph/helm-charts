@@ -620,7 +620,7 @@
       "description": "Failed snapshots per instance, by reason (no_space, write_error). Normally none.",
       "targets": [
         {
-          "expr": "(round(sum by (instance, reason) (increase(memgraph_snapshot_failures_total{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"}[$__rate_interval]))) > 0) or (label_replace(0 * count(memgraph_snapshot_failures_total{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"}), \"reason\", \"none\", \"\", \"\") unless on () (round(sum by (instance, reason) (increase(memgraph_snapshot_failures_total{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"}[$__rate_interval]))) > 0))",
+          "expr": "(sum by (instance, reason) (clamp_min(last_over_time(memgraph_snapshot_failures_total{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"}[$__interval]) - memgraph_snapshot_failures_total{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"} offset $__interval, 0)) > 0) or (label_replace(0 * count(memgraph_snapshot_failures_total{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"}), \"reason\", \"none\", \"\", \"\") unless on () (sum by (instance, reason) (clamp_min(last_over_time(memgraph_snapshot_failures_total{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"}[$__interval]) - memgraph_snapshot_failures_total{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"} offset $__interval, 0)) > 0))",
           "legendFormat": "{{instance}} {{reason}}"
         }
       ],
@@ -663,6 +663,7 @@
           "mode": "multi"
         }
       },
+      "interval": "1m",
       "gridPos": {
         "w": 24,
         "h": 8,

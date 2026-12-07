@@ -329,7 +329,7 @@
       "description": "Commits a SYNC replica did not confirm, or STRICT_SYNC commits rolled back, per replica and reason. Normally none.",
       "targets": [
         {
-          "expr": "(round(sum by (mg_instance, outcome, reason) (increase(memgraph_replication_failures_total{database=~\"$database\",cluster=~\"$cluster\"}[$__rate_interval]))) > 0) or (label_replace(0 * count(memgraph_replication_failures_total{database=~\"$database\",cluster=~\"$cluster\"}), \"outcome\", \"none\", \"\", \"\") unless on () (round(sum by (mg_instance, outcome, reason) (increase(memgraph_replication_failures_total{database=~\"$database\",cluster=~\"$cluster\"}[$__rate_interval]))) > 0))",
+          "expr": "(sum by (mg_instance, outcome, reason) (clamp_min(last_over_time(memgraph_replication_failures_total{database=~\"$database\",cluster=~\"$cluster\"}[$__interval]) - memgraph_replication_failures_total{database=~\"$database\",cluster=~\"$cluster\"} offset $__interval, 0)) > 0) or (label_replace(0 * count(memgraph_replication_failures_total{database=~\"$database\",cluster=~\"$cluster\"}), \"outcome\", \"none\", \"\", \"\") unless on () (sum by (mg_instance, outcome, reason) (clamp_min(last_over_time(memgraph_replication_failures_total{database=~\"$database\",cluster=~\"$cluster\"}[$__interval]) - memgraph_replication_failures_total{database=~\"$database\",cluster=~\"$cluster\"} offset $__interval, 0)) > 0))",
           "legendFormat": "{{mg_instance}} {{outcome}} {{reason}}"
         }
       ],
@@ -372,6 +372,7 @@
           "mode": "multi"
         }
       },
+      "interval": "1m",
       "gridPos": {
         "w": 12,
         "h": 8,
@@ -446,7 +447,7 @@
     {
       "type": "state-timeline",
       "title": "Recoveries",
-      "description": "Minutes in which the main brought a replica up to date (green) or failed to (red). ASYNC replicas recover every round, so their rows are normally green.",
+      "description": "Intervals of the graph in which the main brought a replica up to date (green) or failed to (red). ASYNC replicas recover every round, so their rows are normally green.",
       "targets": [
         {
           "expr": "((2 * clamp_max(round(sum by (mg_instance) (increase(memgraph_replica_recovery_fail_total{database=~\"$database\",cluster=~\"$cluster\"}[$__rate_interval]))), 1) > 0) or clamp_max(round(sum by (mg_instance) (increase(memgraph_replica_recovery_success_total{database=~\"$database\",cluster=~\"$cluster\"}[$__rate_interval]))), 1)) * on (mg_instance) group_left (mode) group by (mg_instance, mode) (memgraph_replica_state{database=~\"$database\",cluster=~\"$cluster\"}) or on (mg_instance) ((0 * max by (mg_instance) (memgraph_instance_is_main{cluster=~\"$cluster\"}) * on (mg_instance) group_left (mode) group by (mg_instance, mode) (memgraph_replica_state{database=~\"$database\",cluster=~\"$cluster\"})) or on (mg_instance) (0 * max by (mg_instance) (memgraph_instance_is_main{cluster=~\"$cluster\"})))",

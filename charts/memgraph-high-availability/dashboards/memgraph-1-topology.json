@@ -610,10 +610,10 @@
     {
       "type": "timeseries",
       "title": "Failover RPC failures",
-      "description": "Failed calls from the coordinator leader to data instances, per minute, by call. Normally none.",
+      "description": "Failed calls from the coordinator leader to data instances in each interval of the graph, by call. Normally none.",
       "targets": [
         {
-          "expr": "(round(sum by (rpc) (increase(label_replace({__name__=~\"memgraph_.*_rpc_fail_total\",__name__!=\"memgraph_state_check_rpc_fail_total\",cluster=~\"$cluster\"}, \"rpc\", \"$1\", \"__name__\", \"memgraph_(.*)_rpc_fail_total\")[$__rate_interval:$__interval]))) > 0) or (label_replace(0 * count({__name__=~\"memgraph_.*_rpc_fail_total\",__name__!=\"memgraph_state_check_rpc_fail_total\",cluster=~\"$cluster\"}), \"rpc\", \"none failed\", \"\", \"\") unless on () (round(sum by (rpc) (increase(label_replace({__name__=~\"memgraph_.*_rpc_fail_total\",__name__!=\"memgraph_state_check_rpc_fail_total\",cluster=~\"$cluster\"}, \"rpc\", \"$1\", \"__name__\", \"memgraph_(.*)_rpc_fail_total\")[$__rate_interval:$__interval]))) > 0))",
+          "expr": "(sum by (rpc) (clamp_min(label_replace(last_over_time({__name__=~\"memgraph_.*_rpc_fail_total\",__name__!=\"memgraph_state_check_rpc_fail_total\",cluster=~\"$cluster\"}[$__interval]), \"rpc\", \"$1\", \"__name__\", \"memgraph_(.*)_rpc_fail_total\") - label_replace({__name__=~\"memgraph_.*_rpc_fail_total\",__name__!=\"memgraph_state_check_rpc_fail_total\",cluster=~\"$cluster\"} offset $__interval, \"rpc\", \"$1\", \"__name__\", \"memgraph_(.*)_rpc_fail_total\"), 0)) > 0) or (label_replace(0 * count({__name__=~\"memgraph_.*_rpc_fail_total\",__name__!=\"memgraph_state_check_rpc_fail_total\",cluster=~\"$cluster\"}), \"rpc\", \"none failed\", \"\", \"\") unless on () (sum by (rpc) (clamp_min(label_replace(last_over_time({__name__=~\"memgraph_.*_rpc_fail_total\",__name__!=\"memgraph_state_check_rpc_fail_total\",cluster=~\"$cluster\"}[$__interval]), \"rpc\", \"$1\", \"__name__\", \"memgraph_(.*)_rpc_fail_total\") - label_replace({__name__=~\"memgraph_.*_rpc_fail_total\",__name__!=\"memgraph_state_check_rpc_fail_total\",cluster=~\"$cluster\"} offset $__interval, \"rpc\", \"$1\", \"__name__\", \"memgraph_(.*)_rpc_fail_total\"), 0)) > 0))",
           "legendFormat": "{{rpc}}"
         }
       ],
