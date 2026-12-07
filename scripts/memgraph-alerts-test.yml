@@ -5,23 +5,64 @@ rule_files:
   - rules.yml
 evaluation_interval: 1m
 tests:
+  # A target that answers scrapes with an error (a lapsed licence returns 400) keeps
+  # up at 0 for as long as the outage lasts, after its memgraph_* series vanish.
   - interval: 1m
     input_series:
+      - series: 'up{cluster="test",instance="data-0",job="memgraph"}'
+        values: '1 1 0x130'
       - series: 'memgraph_build_info{cluster="test",instance="data-0",version="3.15.0"}'
         values: '1 1 stale'
-      - series: 'memgraph_build_info{cluster="test",instance="data-1",version="3.15.0"}'
-        values: '1x70'
+      - series: 'up{cluster="other",instance="data-0",job="memgraph"}'
+        values: '1 1 0x130'
       - series: 'memgraph_build_info{cluster="other",instance="data-0",version="3.15.0"}'
         values: '1 1 stale'
+      - series: 'up{cluster="test",instance="node-exporter",job="node"}'
+        values: '0x130'
     alert_rule_test:
       - eval_time: 5m
         alertname: MemgraphTargetDown
         exp_alerts:
-          - exp_labels: {severity: warning, cluster: test, instance: data-0}
+          - exp_labels: {severity: warning, cluster: test, instance: data-0, job: memgraph}
             exp_annotations: {summary: "Prometheus cannot scrape Memgraph at data-0"}
-      - eval_time: 70m
+      - eval_time: 120m
         alertname: MemgraphTargetDown
-        exp_alerts: []
+        exp_alerts:
+          - exp_labels: {severity: warning, cluster: test, instance: data-0, job: memgraph}
+            exp_annotations: {summary: "Prometheus cannot scrape Memgraph at data-0"}
+
+  # A pod that is gone leaves no up series; its StatefulSet stays short of ready
+  # replicas for as long as the outage lasts. A deliberate scale-down lowers the
+  # desired count too, so it fires nothing.
+  - interval: 1m
+    input_series:
+      - series: 'kube_statefulset_replicas{namespace="default",statefulset="memgraph-data-0"}'
+        values: '1x130'
+      - series: 'kube_statefulset_status_replicas_ready{namespace="default",statefulset="memgraph-data-0"}'
+        values: '1 1 0x128'
+      - series: 'kube_statefulset_replicas{namespace="default",statefulset="memgraph-data-1"}'
+        values: '1 1 0x128'
+      - series: 'kube_statefulset_status_replicas_ready{namespace="default",statefulset="memgraph-data-1"}'
+        values: '1 1 0x128'
+      - series: 'kube_statefulset_replicas{namespace="other",statefulset="memgraph-data-0"}'
+        values: '1x130'
+      - series: 'kube_statefulset_status_replicas_ready{namespace="other",statefulset="memgraph-data-0"}'
+        values: '1 1 0x128'
+      - series: 'kube_statefulset_replicas{namespace="default",statefulset="postgres"}'
+        values: '1x130'
+      - series: 'kube_statefulset_status_replicas_ready{namespace="default",statefulset="postgres"}'
+        values: '1 1 0x128'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: MemgraphPodsMissing
+        exp_alerts:
+          - exp_labels: {severity: warning, namespace: default, statefulset: memgraph-data-0}
+            exp_annotations: {summary: "StatefulSet default/memgraph-data-0 has fewer ready Memgraph pods than it asks for (Kubernetes only)"}
+      - eval_time: 120m
+        alertname: MemgraphPodsMissing
+        exp_alerts:
+          - exp_labels: {severity: warning, namespace: default, statefulset: memgraph-data-0}
+            exp_annotations: {summary: "StatefulSet default/memgraph-data-0 has fewer ready Memgraph pods than it asks for (Kubernetes only)"}
 
   - interval: 1m
     input_series:

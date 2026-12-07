@@ -67,9 +67,9 @@ for chart in "$STANDALONE" "$HA"; do
   check "${chart} snapshots go stale after 6 hours without snapshotStaleHours" 1 "$(count '> 6 \* 3600' "$rendered")"
 done
 
-check "HA provisions all 27 rules" 27 \
+check "HA provisions all 28 rules" 28 \
   "$(count '^ *- alert: Memgraph' "$(render "$HA" "${ENABLED[@]}" "${DIRECT[@]}")")"
-check "standalone provisions the 13 single-instance rules" 13 \
+check "standalone provisions the 14 single-instance rules" 14 \
   "$(count '^ *- alert: Memgraph' "$(render "$STANDALONE" "${ENABLED[@]}" "${DIRECT[@]}")")"
 check "standalone provisions no HA or replication rules" 0 \
   "$(count 'alert: Memgraph(WriteableMains|Failover|Replica|SyncReplica|StrictSync|NoRaft|Coordinator|RaftTerm|MixedVersions)' \
