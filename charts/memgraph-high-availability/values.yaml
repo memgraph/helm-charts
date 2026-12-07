@@ -351,20 +351,17 @@ prometheus:
     #   insecureSkipVerify: true
     # For production, prefer caFile/serverName over disabling verification.
     tlsConfig: {}
-  # Provision Grafana dashboards as ConfigMaps for a Grafana sidecar (such as
-  # kube-prometheus-stack's) to load: the "Memgraph OpenMetrics" dashboard and, with
-  # scrapeMemgraphDirectly=true, the Memgraph executive summary, topology, replication,
-  # queries, and memory dashboards, which need Memgraph 3.15 or later. They use a
-  # datasource template variable, so they bind to Grafana's default Prometheus.
-  # Provision the generated "Memgraph OpenMetrics" Grafana dashboard as a ConfigMap
-  # for a Grafana sidecar (e.g. kube-prometheus-stack) to auto-load. The dashboard
-  # uses a datasource template variable, so it binds to Grafana's default Prometheus.
   # Memgraph alert rules as a PrometheusRule for Prometheus Operator. They need
   # scrapeMemgraphDirectly=true and read only this release's series (its cluster label).
   prometheusRule:
     enabled: false
     # Hours without a new snapshot before MemgraphSnapshotStale fires.
     snapshotStaleHours: 6
+  # Provision Grafana dashboards as ConfigMaps for a Grafana sidecar (such as
+  # kube-prometheus-stack's) to load: the "Memgraph OpenMetrics" dashboard and, with
+  # scrapeMemgraphDirectly=true, the Memgraph executive summary, topology, replication,
+  # queries, and memory dashboards, which need Memgraph 3.15 or later. They use a
+  # datasource template variable, so they bind to Grafana's default Prometheus.
   grafanaDashboard:
     enabled: false
     # Namespace for the ConfigMaps; must be one the Grafana sidecar watches (default:
