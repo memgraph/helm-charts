@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Asserts that the "Memgraph OpenMetrics" dashboard is the same in both charts
-# and that every query in it is valid PromQL, so it works on Prometheus as well
+# and that every query in it parses as PromQL, so Prometheus accepts it as well
 # as VictoriaMetrics. promtool checks each query as a recording rule, with the
 # Grafana variables replaced by values Prometheus accepts.
 
@@ -40,7 +40,7 @@ if docker run --rm -i --entrypoint sh prom/prometheus:v3.5.0 \
     -c 'cat >/tmp/rules.yml && promtool check rules /tmp/rules.yml' <"$rules" >/dev/null; then
   echo "ok       every query is valid PromQL"
 else
-  echo "NOT OK   some queries are not valid PromQL (see promtool output above)" >&2
+  echo "NOT OK   promtool check failed (see the output above)" >&2
   failures=$((failures + 1))
 fi
 

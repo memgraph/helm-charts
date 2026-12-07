@@ -300,7 +300,7 @@
           },
           "editorMode": "code",
           "expr": "memgraph_build_info{cluster=~\"$cluster\", cluster_id=~\"$cluster_id\", cluster_env=~\"$cluster_env\", service_name=~\"$service_name\", instance=~\"$instance\"}",
-          "legendFormat": "{{instance}} {{mg_instance}} {{build_type}} {{edition}} {{version}}",
+          "legendFormat": "{{instance}} {{mg_instance}} {{build_type}} {{version}}",
           "range": true,
           "refId": "A"
         }
@@ -957,7 +957,7 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "Unix time the licence expires; +Inf if it never expires",
+      "description": "Time until the licence expires. No data if it never expires.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1005,7 +1005,7 @@
               }
             ]
           },
-          "unit": "dateTimeAsIso"
+          "unit": "s"
         },
         "overrides": []
       },
@@ -1035,7 +1035,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "memgraph_license_expiry_timestamp_seconds{cluster=~\"$cluster\", cluster_id=~\"$cluster_id\", cluster_env=~\"$cluster_env\", service_name=~\"$service_name\", instance=~\"$instance\"}",
+          "expr": "(memgraph_license_expiry_timestamp_seconds{cluster=~\"$cluster\", cluster_id=~\"$cluster_id\", cluster_env=~\"$cluster_env\", service_name=~\"$service_name\", instance=~\"$instance\"} - time()) < +Inf",
           "legendFormat": "{{instance}} {{mg_instance}}",
           "range": true,
           "refId": "A"
@@ -1933,7 +1933,7 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "Total number of committed transactions",
+      "description": "Rate of committed transactions",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -2301,7 +2301,7 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "Total number of rolled back transactions",
+      "description": "Rate of rolled back transactions",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -2507,7 +2507,7 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "Total number of transient errors",
+      "description": "Rate of transient errors",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -2599,7 +2599,7 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "Total number of write-write conflicts",
+      "description": "Rate of write-write conflicts",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -7591,7 +7591,7 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "Total number of failed query preparations",
+      "description": "Rate of failed query preparations",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -7683,7 +7683,7 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "Total number of failed query pulls",
+      "description": "Rate of failed query pulls",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -7775,7 +7775,7 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "Total number of failed queries",
+      "description": "Rate of failed queries",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -8209,7 +8209,7 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "Total number of read queries",
+      "description": "Rate of read queries",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -8301,7 +8301,7 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "Total number of read-write queries",
+      "description": "Rate of read-write queries",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -8761,7 +8761,7 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "Total number of successful queries",
+      "description": "Rate of successful queries",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -9129,7 +9129,7 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "Total number of write queries",
+      "description": "Rate of write queries",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -12141,7 +12141,7 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "Unix time of the last snapshot, or of the last check that found nothing new to write; 0 until then",
+      "description": "Time since the last snapshot, or since the last check that found nothing new to write. No data until then.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -12189,7 +12189,7 @@
               }
             ]
           },
-          "unit": "dateTimeAsIso"
+          "unit": "s"
         },
         "overrides": []
       },
@@ -12219,7 +12219,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "memgraph_last_snapshot_timestamp_seconds{cluster=~\"$cluster\", cluster_id=~\"$cluster_id\", cluster_env=~\"$cluster_env\", service_name=~\"$service_name\", instance=~\"$instance\", uuid=~\"$uuid\", database=~\"$database\"}",
+          "expr": "time() - (memgraph_last_snapshot_timestamp_seconds{cluster=~\"$cluster\", cluster_id=~\"$cluster_id\", cluster_env=~\"$cluster_env\", service_name=~\"$service_name\", instance=~\"$instance\", uuid=~\"$uuid\", database=~\"$database\"} > 0)",
           "legendFormat": "{{instance}} {{database}}",
           "range": true,
           "refId": "A"
@@ -14269,8 +14269,8 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "memgraph_replica_state{cluster=~\"$cluster\", cluster_id=~\"$cluster_id\", cluster_env=~\"$cluster_env\", service_name=~\"$service_name\", instance=~\"$instance\", uuid=~\"$uuid\", database=~\"$database\"}",
-          "legendFormat": "{{instance}} {{database}} {{mode}} {{state}}",
+          "expr": "memgraph_replica_state{cluster=~\"$cluster\", cluster_id=~\"$cluster_id\", cluster_env=~\"$cluster_env\", service_name=~\"$service_name\", instance=~\"$instance\", database=~\"$database\"}",
+          "legendFormat": "{{instance}} {{mg_instance}} {{database}} {{mode}} {{state}}",
           "range": true,
           "refId": "A"
         }
@@ -14361,8 +14361,8 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "memgraph_replica_transactions_behind{cluster=~\"$cluster\", cluster_id=~\"$cluster_id\", cluster_env=~\"$cluster_env\", service_name=~\"$service_name\", instance=~\"$instance\", uuid=~\"$uuid\", database=~\"$database\"}",
-          "legendFormat": "{{instance}} {{database}} {{mode}}",
+          "expr": "memgraph_replica_transactions_behind{cluster=~\"$cluster\", cluster_id=~\"$cluster_id\", cluster_env=~\"$cluster_env\", service_name=~\"$service_name\", instance=~\"$instance\", database=~\"$database\"}",
+          "legendFormat": "{{instance}} {{mg_instance}} {{database}} {{mode}}",
           "range": true,
           "refId": "A"
         }
@@ -14454,7 +14454,7 @@
           },
           "editorMode": "code",
           "expr": "rate(memgraph_replication_failures_total{cluster=~\"$cluster\", cluster_id=~\"$cluster_id\", cluster_env=~\"$cluster_env\", service_name=~\"$service_name\", instance=~\"$instance\", uuid=~\"$uuid\", database=~\"$database\"}[$__rate_interval])",
-          "legendFormat": "{{instance}} {{database}} {{outcome}} {{reason}}",
+          "legendFormat": "{{instance}} {{mg_instance}} {{database}} {{outcome}} {{reason}}",
           "range": true,
           "refId": "A"
         }
