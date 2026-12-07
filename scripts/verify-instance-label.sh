@@ -2,9 +2,8 @@
 set -euo pipefail
 
 # Asserts that every direct scrape of Memgraph labels its series with
-# instance=<pod name> and cluster=<deployment>, the labels the Memgraph Grafana
-# dashboards and alerts group and filter by. Without them, instance is the
-# scraped address and series from different deployments mix.
+# instance=<pod name> and cluster=<deployment>, so series from different
+# deployments do not mix. Without them, instance is the scraped address.
 
 STANDALONE="charts/memgraph"
 HA="charts/memgraph-high-availability"
@@ -43,6 +42,8 @@ for chart in "$STANDALONE" "$HA"; do
     "$(count "$POD_NAME_RELABEL" "$rendered")"
   check "${chart} ServiceMonitor targets the instance label" 1 \
     "$(count '^[[:space:]]*targetLabel: instance$' "$rendered")"
+  check "${chart} ServiceMonitor targets the cluster label" 1 \
+    "$(count '^[[:space:]]*- targetLabel: cluster$' "$rendered")"
 done
 
 for chart in "$STANDALONE" "$HA"; do
@@ -70,8 +71,10 @@ for chart in "$STANDALONE" "$HA"; do
   check "${chart} vmagent keeps the cluster label over external labels" 1 \
     "$(count '^[[:space:]]*honor_labels: true$' "$rendered")"
   rendered="$(render "$chart" "${VMAGENT[@]}" --set-string prometheus.cluster=2024)"
-  check "${chart} vmagent keeps a numeric cluster a string" 0 \
-    "$(count '^[[:space:]]*cluster: 2024$' "$rendered")"
+  expected=1
+  [[ "$chart" == "$HA" ]] && expected=5
+  check "${chart} vmagent sets cluster to prometheus.cluster as a string" "$expected" \
+    "$(count '^[[:space:]]*cluster: "2024"$' "$rendered")"
 done
 
 # Three coordinators plus two data instances.
