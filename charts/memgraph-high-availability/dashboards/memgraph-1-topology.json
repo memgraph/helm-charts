@@ -675,7 +675,7 @@
       "description": "Time to choose a new main and commit it through Raft, failed attempts included.",
       "targets": [
         {
-          "expr": "label_replace(histogram_quantile(0.99, sum by (le) (rate(memgraph_data_failover_seconds_bucket{cluster=~\"$cluster\"}[$__rate_interval]) )) >= 0, \"series\", \"p99\", \"\", \"\") or on () label_replace(0 * count(memgraph_data_failover_seconds_count{cluster=~\"$cluster\"}), \"series\", \"no failovers\", \"\", \"\")",
+          "expr": "label_replace(histogram_quantile(0.99, sum by (le) (rate(memgraph_data_failover_seconds_bucket{cluster=~\"$cluster\"}[$__rate_interval]) )) >= 0, \"series\", \"p99\", \"\", \"\") or on () label_replace(0 * count(memgraph_data_failover_seconds_count{cluster=~\"$cluster\"}), \"series\", \"none\", \"\", \"\")",
           "legendFormat": "{{series}}"
         }
       ],

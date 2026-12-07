@@ -388,7 +388,7 @@
     {
       "type": "timeseries",
       "title": "Commit wait p99",
-      "description": "Time each SYNC or STRICT_SYNC replica adds to a commit. A rise slows every write. All databases: the database picker does not apply.",
+      "description": "Time each SYNC or STRICT_SYNC replica adds to a commit. A rise slows every write. Values cover all databases; the database picker selects only which replicas show.",
       "targets": [
         {
           "expr": "histogram_quantile(0.99, sum by (le, mg_instance) (rate(memgraph_finalize_txn_replication_seconds_bucket{cluster=~\"$cluster\"}[$__rate_interval]) )) >= 0 and on (mg_instance) (max by (mg_instance) (memgraph_replica_state{database=~\"$database\",state=~\"ready|replicating|recovery\",cluster=~\"$cluster\"}) == 1)",
@@ -510,7 +510,7 @@
     {
       "type": "timeseries",
       "title": "Recovery transfer time",
-      "description": "Time spent sending recovery data to each replica, by kind. Snapshots (orange) are full copies, the expensive case. All databases: the database picker does not apply.",
+      "description": "Time spent sending recovery data to each replica, by kind. Snapshots (orange) are full copies, the expensive case. Values cover all databases; the database picker selects only which replicas show.",
       "targets": [
         {
           "expr": "(sum by (mg_instance) (increase(memgraph_snapshot_rpc_seconds_sum{cluster=~\"$cluster\"}[$__rate_interval])) > 0) * on (mg_instance) group_left (mode) group by (mg_instance, mode) (memgraph_replica_state{database=~\"$database\",cluster=~\"$cluster\"})",

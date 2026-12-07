@@ -712,7 +712,7 @@
     {
       "type": "bargauge",
       "title": "Memory used",
-      "description": "Each data instance's tracked memory against its memory limit. Writes fail at 100%.",
+      "description": "Each data instance's tracked memory against its memory limit. At 100%, queries that need more memory fail.",
       "targets": [
         {
           "expr": "label_replace(memgraph_memory_tracked_bytes{cluster=~\"$cluster\"} / (memgraph_memory_limit_bytes{cluster=~\"$cluster\"} > 0) and on (instance) (max by (instance) (memgraph_replication_role{cluster=~\"$cluster\"}) == 1), \"instance\", \"$1-$2\", \"instance\", \"memgraph-(data|coord)[a-z]*-([0-9]+)-0\")",

@@ -350,7 +350,7 @@
     {
       "type": "stat",
       "title": "Version",
-      "description": "The Memgraph version the instances run. Two versions mean a rolling upgrade is in progress or stuck.",
+      "description": "The Memgraph version the instance runs.",
       "targets": [
         {
           "expr": "count by (version) (memgraph_build_info{cluster=~\"$cluster\"})",
@@ -464,7 +464,7 @@
     {
       "type": "bargauge",
       "title": "Memory used",
-      "description": "Each data instance's tracked memory against its memory limit. Writes fail at 100%.",
+      "description": "Memgraph's tracked memory against its memory limit. At 100%, queries that need more memory fail.",
       "targets": [
         {
           "expr": "label_replace(memgraph_memory_tracked_bytes{cluster=~\"$cluster\"} / (memgraph_memory_limit_bytes{cluster=~\"$cluster\"} > 0) and on (instance) (max by (instance) (memgraph_replication_role{cluster=~\"$cluster\"}) == 1), \"instance\", \"$1-$2\", \"instance\", \"memgraph-(data|coord)[a-z]*-([0-9]+)-0\")",
@@ -535,7 +535,7 @@
     {
       "type": "bargauge",
       "title": "CPU",
-      "description": "CPU cores used by each data instance's pod. Kubernetes only.",
+      "description": "CPU cores used by Memgraph's pod. Kubernetes only.",
       "targets": [
         {
           "expr": "label_replace(sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{container!=\"\"}[2m])) * on (namespace, pod) group_left () max by (namespace, pod) (memgraph_replication_role{cluster=~\"$cluster\"} == 1), \"pod\", \"$1-$2\", \"pod\", \"memgraph-(data|coord)[a-z]*-([0-9]+)-0\")",
