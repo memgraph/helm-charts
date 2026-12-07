@@ -1,4 +1,7 @@
 {{- if and (dig "prometheusRule" "enabled" false .Values.prometheus) .Values.scrapeMemgraphDirectly }}
+{{- if not (or (dig "serviceMonitor" "enabled" false .Values.prometheus) (dig "enabled" false (.Values.vmagentRemote | default dict))) }}
+{{- fail "prometheus.prometheusRule needs prometheus.serviceMonitor.enabled or vmagentRemote.enabled: the rules read only series with the cluster label those scrapes add." }}
+{{- end }}
 {{- /* alerts/memgraph-alerts.yml reads every deployment in Prometheus; scope each memgraph_* selector to this release. */}}
 {{- $cluster := toString (.Values.prometheus.cluster | default .Release.Name) }}
 {{- if not (regexMatch "^[A-Za-z0-9_.-]+$" $cluster) }}

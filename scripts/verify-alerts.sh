@@ -7,7 +7,7 @@ set -euo pipefail
 
 STANDALONE="charts/memgraph"
 HA="charts/memgraph-high-availability"
-ENABLED=(--set prometheus.prometheusRule.enabled=true)
+ENABLED=(--set prometheus.prometheusRule.enabled=true --set prometheus.serviceMonitor.enabled=true)
 DIRECT=(--set scrapeMemgraphDirectly=true)
 
 failures=0
@@ -72,6 +72,11 @@ for chart in "$STANDALONE" "$HA"; do
     check "${chart} refuses ${bad}" failed \
       "$(helm template test "$chart" "${ENABLED[@]}" "${DIRECT[@]}" --set-string "$bad" >/dev/null 2>&1 && echo rendered || echo failed)"
   done
+  check "${chart} refuses rules without a scrape that adds the cluster label" failed \
+    "$(helm template test "$chart" "${ENABLED[@]}" "${DIRECT[@]}" --set prometheus.serviceMonitor.enabled=false >/dev/null 2>&1 && echo rendered || echo failed)"
+  rendered="$(render "$chart" "${ENABLED[@]}" "${DIRECT[@]}" --set prometheus.serviceMonitor.enabled=false \
+    --set vmagentRemote.enabled=true --set vmagentRemote.remoteWrite.url=http://vm:8428/api/v1/write)"
+  check "${chart} provisions rules with vmagentRemote instead" 1 "$(count '^kind: PrometheusRule$' "$rendered")"
   check "${chart} renders after --reuse-values from a release without prometheusRule" rendered \
     "$(helm template test "$chart" "${DIRECT[@]}" --set prometheus.prometheusRule=null >/dev/null 2>&1 && echo rendered || echo failed)"
 done
@@ -80,7 +85,7 @@ done
 # prometheusRule block beyond enabled; the rules must still render valid PromQL.
 for chart in "$STANDALONE" "$HA"; do
   rendered="$(helm template test "$chart" "${DIRECT[@]}" --set prometheus.prometheusRule.snapshotStaleHours=null \
-    --set prometheus.prometheusRule.enabled=true --show-only templates/prometheusrule-memgraph.yaml 2>/dev/null || true)"
+    --set prometheus.prometheusRule.enabled=true --set prometheus.serviceMonitor.enabled=true --show-only templates/prometheusrule-memgraph.yaml 2>/dev/null || true)"
   check "${chart} snapshots go stale after 6 hours without snapshotStaleHours" 1 "$(count '> 6 \* 3600' "$rendered")"
 done
 
