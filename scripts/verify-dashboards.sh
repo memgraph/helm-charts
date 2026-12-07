@@ -3,7 +3,9 @@ set -euo pipefail
 
 # Asserts which Memgraph Grafana dashboards each chart provisions. They query
 # Memgraph's OpenMetrics names, which only a direct scrape collects, so they
-# render only with scrapeMemgraphDirectly=true.
+# render only with scrapeMemgraphDirectly=true. Also checks that every dashboard
+# is valid JSON, and that the queries and memory dashboards are the same in both
+# charts.
 
 STANDALONE="charts/memgraph"
 HA="charts/memgraph-high-availability"
@@ -34,6 +36,11 @@ for file in "$STANDALONE"/dashboards/memgraph-*.json "$HA"/dashboards/memgraph-*
   [[ -e "$file" ]] || continue
   python3 -c 'import json, sys; json.load(open(sys.argv[1]))' "$file" \
     || { echo "NOT OK   ${file} is not valid JSON" >&2; failures=$((failures + 1)); }
+done
+
+for name in memgraph-3-queries.json memgraph-4-memory.json; do
+  cmp -s "$STANDALONE/dashboards/$name" "$HA/dashboards/$name" \
+    || { echo "NOT OK   ${name} differs between the charts" >&2; failures=$((failures + 1)); }
 done
 
 check "HA provisions the five dashboards" \
