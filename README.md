@@ -142,14 +142,15 @@ Whenever the chart provisions a scraper it pins `--metrics-format` to match it: 
 ### In-cluster scraping with kube-prometheus-stack
 For an in-cluster Prometheus (e.g. `kube-prometheus-stack`), set `prometheus.serviceMonitor.enabled=true` to provision a `ServiceMonitor`. By default it scrapes the `mg-exporter`; set the top-level `scrapeMemgraphDirectly=true` to scrape Memgraph's OpenMetrics endpoint directly instead (no exporter; requires Memgraph >= 3.11). The same `scrapeMemgraphDirectly` switch governs both the in-cluster ServiceMonitor and the remote `vmagentRemote`.
 
-Set `prometheus.grafanaDashboard.enabled=true` to ship the bundled "Memgraph OpenMetrics" dashboard as a ConfigMap (labelled `grafana_dashboard`) for the Grafana sidecar to auto-load. It uses a datasource template variable, so it binds to Grafana's default Prometheus. The ConfigMap must live in a namespace the sidecar watches — set `prometheus.grafanaDashboard.namespace` to Grafana's namespace (or run the sidecar with `searchNamespace: ALL`).
+Set `prometheus.grafanaDashboard.enabled=true` to ship the bundled Memgraph dashboards as ConfigMaps (labelled `grafana_dashboard`) for the Grafana sidecar to auto-load; see [Grafana dashboards](#grafana-dashboards). They use a datasource template variable, so they bind to Grafana's default Prometheus. The ConfigMaps must live in a namespace the sidecar watches — set `prometheus.grafanaDashboard.namespace` to Grafana's namespace (or run the sidecar with `searchNamespace: ALL`).
 
 ### Grafana dashboards
-Both charts bundle two dashboards under `charts/<chart>/dashboards/`, each shipped as a `ConfigMap` (labelled `grafana_dashboard`) for a Grafana sidecar to auto-load, and each behind its own flag:
+Both charts bundle dashboards under `charts/<chart>/dashboards/`, each shipped as a `ConfigMap` (labelled `grafana_dashboard`) for a Grafana sidecar to auto-load, and each behind its own flag:
 
 | Dashboard | Enable with | Shows |
 | --- | --- | --- |
 | **Memgraph OpenMetrics** ([standalone](./charts/memgraph/dashboards/memgraph_openmetrics.json), [HA](./charts/memgraph-high-availability/dashboards/memgraph_openmetrics.json)) | `prometheus.grafanaDashboard.enabled=true` | Memgraph metrics from the OpenMetrics endpoint (`scrapeMemgraphDirectly=true`) |
+| **Memgraph overview, topology, replication, queries, and memory** ([standalone](./charts/memgraph/dashboards/), [HA](./charts/memgraph-high-availability/dashboards/)) | `prometheus.grafanaDashboard.enabled=true` with `scrapeMemgraphDirectly=true` | Instance health, failover, replication, query performance, and memory. The standalone chart ships the overview, queries, and memory dashboards. Needs Memgraph 3.15 or later |
 | **Memgraph Logs** ([standalone](./charts/memgraph/dashboards/memgraph_victorialogs.json), [HA](./charts/memgraph-high-availability/dashboards/memgraph_victorialogs.json)) | `vectorRemote.grafanaDashboard.enabled=true` | Memgraph logs shipped by `vectorRemote`, queried from VictoriaLogs |
 
 ```yaml

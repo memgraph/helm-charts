@@ -358,7 +358,7 @@ prometheus:
   # datasource template variable, so they bind to Grafana's default Prometheus.
   grafanaDashboard:
     enabled: false
-    # Namespace for the ConfigMap; must be one the Grafana sidecar watches (default:
+    # Namespace for the ConfigMaps; must be one the Grafana sidecar watches (default:
     # prometheus.namespace, else the release namespace).
     namespace: ""
     # Label the Grafana sidecar selects dashboards by.
