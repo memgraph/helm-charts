@@ -22,7 +22,7 @@ spec:
         - sourceLabels: [__meta_kubernetes_pod_name]
           targetLabel: instance
         - targetLabel: cluster
-          replacement: {{ .Values.prometheus.cluster | default .Release.Name }}
+          replacement: {{ .Values.prometheus.cluster | default .Release.Name | quote }}
   namespaceSelector:
     matchNames:
       - {{ .Release.Namespace }}  # where the Memgraph Service lives

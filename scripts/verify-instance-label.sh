@@ -48,22 +48,31 @@ done
 for chart in "$STANDALONE" "$HA"; do
   rendered="$(render "$chart" "${SERVICE_MONITOR[@]}")"
   check "${chart} ServiceMonitor sets cluster to the release name" 1 \
-    "$(count '^[[:space:]]*replacement: test$' "$rendered")"
+    "$(count '^[[:space:]]*replacement: "test"$' "$rendered")"
   rendered="$(render "$chart" "${SERVICE_MONITOR[@]}" --set prometheus.cluster=prod)"
   check "${chart} ServiceMonitor sets cluster to prometheus.cluster" 1 \
-    "$(count '^[[:space:]]*replacement: prod$' "$rendered")"
+    "$(count '^[[:space:]]*replacement: "prod"$' "$rendered")"
+  rendered="$(render "$chart" "${SERVICE_MONITOR[@]}" --set-string prometheus.cluster=2024)"
+  check "${chart} ServiceMonitor keeps a numeric cluster a string" 1 \
+    "$(count '^[[:space:]]*replacement: "2024"$' "$rendered")"
 done
 
 rendered="$(render "$STANDALONE" "${VMAGENT[@]}")"
 check "standalone vmagent sets cluster to the release name" 1 \
-  "$(count '^[[:space:]]*cluster: test$' "$rendered")"
+  "$(count '^[[:space:]]*cluster: "test"$' "$rendered")"
 check "standalone vmagent labels the pod" 1 \
   "$(count '^[[:space:]]*instance: test-memgraph-0$' "$rendered")"
+
+for chart in "$STANDALONE" "$HA"; do
+  rendered="$(render "$chart" "${VMAGENT[@]}" --set-string prometheus.cluster=2024)"
+  check "${chart} vmagent keeps a numeric cluster a string" 0 \
+    "$(count '^[[:space:]]*cluster: 2024$' "$rendered")"
+done
 
 # Three coordinators plus two data instances.
 rendered="$(render "$HA" "${VMAGENT[@]}")"
 check "HA vmagent sets cluster on every target" 5 \
-  "$(count '^[[:space:]]*cluster: test$' "$rendered")"
+  "$(count '^[[:space:]]*cluster: "test"$' "$rendered")"
 check "HA vmagent labels each coordinator pod" 3 \
   "$(count '^[[:space:]]*instance: memgraph-coordinator-[1-3]-0$' "$rendered")"
 check "HA vmagent labels each data pod" 2 \
