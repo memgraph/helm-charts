@@ -46,10 +46,10 @@
     {
       "type": "stat",
       "title": "Instances down",
-      "description": "Memgraph scrape targets that are not answering. A target counts for 7 days after its last scrape.",
+      "description": "Memgraph instances that reported metrics in the last hour but no longer do, including pods that are gone.",
       "targets": [
         {
-          "expr": "count((up{cluster=~\"$cluster\"} and on (instance) max by (instance) (max_over_time(memgraph_build_info{cluster=~\"$cluster\"}[7d]))) == 0) or vector(0)",
+          "expr": "count(max by (cluster, instance) (max_over_time(memgraph_build_info{cluster=~\"$cluster\"}[1h])) unless on (cluster, instance) memgraph_build_info) or vector(0)",
           "legendFormat": "",
           "instant": true,
           "range": false
