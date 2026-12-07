@@ -164,16 +164,27 @@ tests:
           - exp_labels: {severity: warning, cluster: test}
             exp_annotations: {summary: "Instances in cluster test run different Memgraph versions"}
 
+  # The main reports a replica it cannot reach as "invalid" on every database. A
+  # reconnect shows "invalid" briefly; an unregistered replica's series go away.
   - interval: 1m
     input_series:
-      - series: 'memgraph_registered_replicas{cluster="test",instance="data-0"}'
-        values: '2x10 1x10'
+      - series: 'memgraph_replica_state{cluster="test",instance="data-0",mg_instance="instance_2",database="memgraph",state="invalid"}'
+        values: '0 0 1x20'
+      - series: 'memgraph_replica_state{cluster="test",instance="data-0",mg_instance="instance_2",database="tenant",state="invalid"}'
+        values: '0 0 1x20'
+      - series: 'memgraph_replica_state{cluster="test",instance="data-0",mg_instance="instance_3",database="memgraph",state="invalid"}'
+        values: '0 0 1 1 0x18'
+      - series: 'memgraph_replica_state{cluster="other",instance="data-0",mg_instance="instance_2",database="memgraph",state="invalid"}'
+        values: '0 0 1x20'
     alert_rule_test:
-      - eval_time: 18m
+      - eval_time: 4m
+        alertname: MemgraphReplicaLost
+        exp_alerts: []
+      - eval_time: 10m
         alertname: MemgraphReplicaLost
         exp_alerts:
-          - exp_labels: {severity: warning, cluster: test}
-            exp_annotations: {summary: "Cluster test has fewer registered replicas than it had in the last hour"}
+          - exp_labels: {severity: warning, cluster: test, instance: data-0, mg_instance: instance_2}
+            exp_annotations: {summary: "The main on data-0 cannot reach replica instance_2 in cluster test"}
 
   - interval: 1m
     input_series:

@@ -38,10 +38,10 @@ groups:
   - name: memgraph-replication
     rules:
       - alert: MemgraphReplicaLost
-        expr: max by (cluster) (memgraph_registered_replicas) < max by (cluster) (max_over_time(memgraph_registered_replicas[1h]))
+        expr: max by (cluster, instance, mg_instance) (memgraph_replica_state{state="invalid"}) == 1
         for: 5m
         labels: {severity: warning}
-        annotations: {summary: "Cluster {{ $labels.cluster }} has fewer registered replicas than it had in the last hour"}
+        annotations: {summary: "The main on {{ $labels.instance }} cannot reach replica {{ $labels.mg_instance }} in cluster {{ $labels.cluster }}"}
       - alert: MemgraphReplicaDiverged
         expr: memgraph_replica_state{state="diverged"} == 1
         for: 1m
