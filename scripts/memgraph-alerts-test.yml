@@ -7,20 +7,21 @@ evaluation_interval: 1m
 tests:
   - interval: 1m
     input_series:
-      - series: 'up{cluster="test",instance="data-0",job="memgraph"}'
-        values: '1 1 0x5'
       - series: 'memgraph_build_info{cluster="test",instance="data-0",version="3.15.0"}'
-        values: '1 1'
-      - series: 'up{cluster="other",instance="data-0",job="memgraph"}'
-        values: '0x6'
+        values: '1 1 stale'
+      - series: 'memgraph_build_info{cluster="test",instance="data-1",version="3.15.0"}'
+        values: '1x70'
       - series: 'memgraph_build_info{cluster="other",instance="data-0",version="3.15.0"}'
-        values: '1x6'
+        values: '1 1 stale'
     alert_rule_test:
       - eval_time: 5m
         alertname: MemgraphTargetDown
         exp_alerts:
-          - exp_labels: {severity: warning, cluster: test, instance: data-0, job: memgraph}
+          - exp_labels: {severity: warning, cluster: test, instance: data-0}
             exp_annotations: {summary: "Prometheus cannot scrape Memgraph at data-0"}
+      - eval_time: 70m
+        alertname: MemgraphTargetDown
+        exp_alerts: []
 
   - interval: 1m
     input_series:

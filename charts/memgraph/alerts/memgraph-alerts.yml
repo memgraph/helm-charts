@@ -2,7 +2,7 @@ groups:
   - name: memgraph-availability
     rules:
       - alert: MemgraphTargetDown
-        expr: (up == 0) and on (cluster, instance) max by (cluster, instance) (max_over_time(memgraph_build_info[7d]))
+        expr: max by (cluster, instance) (max_over_time(memgraph_build_info[1h])) unless on (cluster, instance) memgraph_build_info
         for: 1m
         labels: {severity: warning}
         annotations: {summary: "Prometheus cannot scrape Memgraph at {{ $labels.instance }}"}
