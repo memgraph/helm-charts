@@ -123,6 +123,9 @@ spec:
           - "--metrics-format=JSON"
           {{- end }}
           {{- end }}
+          {{- with include "memgraph.memoryLimitArg" (dict "resources" .Values.resources "args" .Values.memgraphConfig) }}
+          {{- . | nindent 10 }}
+          {{- end }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           ports:
             - name: bolt

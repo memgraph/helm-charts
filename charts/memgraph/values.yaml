@@ -146,9 +146,10 @@ storageClass:
   volumeBindingMode: Immediate
 
 memgraphConfig:
-# If setting the --memory-limit flag, check that the amount of resources that a pod has been given is more than the actual memory limit you give to Memgraph
-# Setting the Memgraph's memory limit to more than the available resources can trigger pod eviction and restarts before Memgraph can make a query exception and continue running
-# the pod. For further information, check the `resources` section in this file about setting pod memory and cpu limits.
+# When resources.limits.memory is set and this list has no --memory-limit, the chart adds
+# --memory-limit at 90% of the container limit, so Memgraph refuses queries before the
+# kernel kills the container. If you set --memory-limit yourself, keep it below the
+# container limit. See the `resources` section in this file about pod memory and CPU limits.
 # If vectorRemote.enabled=true, add the following flags to memgraphConfig:
 # - "--monitoring-port=<service.websocketPortMonitoring>"
 # - "--monitoring-address=0.0.0.0"

@@ -401,3 +401,29 @@ Expects dict with: ctx (root context), role ("data" or "coordinator").
     {{- toYaml . | nindent 4 }}
   {{- end }}
 {{- end }}
+
+{{/*
+A --memory-limit of 90% of the container memory limit, in MiB, so Memgraph refuses
+queries before the kernel kills the container. Empty when the container has no memory
+limit or the args already set --memory-limit. Takes a dict with "resources" and "args".
+*/}}
+{{- define "memgraph.memoryLimitArg" -}}
+{{- $limit := dig "limits" "memory" "" (.resources | default dict) -}}
+{{- $userSets := false -}}
+{{- range .args }}{{ if hasPrefix "--memory-limit" (toString .) }}{{ $userSets = true }}{{ end }}{{ end -}}
+{{- if and $limit (not $userSets) -}}
+{{- $bytes := 0.0 -}}
+{{- if kindIs "string" $limit -}}
+{{- $number := regexFind "^[0-9]+(\\.[0-9]+)?" $limit -}}
+{{- $unit := trimPrefix $number $limit -}}
+{{- $factors := dict "" 1.0 "k" 1e3 "M" 1e6 "G" 1e9 "T" 1e12 "Ki" 1024.0 "Mi" 1048576.0 "Gi" 1073741824.0 "Ti" 1099511627776.0 -}}
+{{- if or (not $number) (not (hasKey $factors $unit)) -}}
+{{- fail (printf "Cannot read the container memory limit %q; set --memory-limit in the Memgraph args instead." $limit) -}}
+{{- end -}}
+{{- $bytes = mulf $number (get $factors $unit) -}}
+{{- else -}}
+{{- $bytes = float64 $limit -}}
+{{- end -}}
+- "--memory-limit={{ divf (mulf $bytes 0.9) 1048576 | floor | int64 }}"
+{{- end -}}
+{{- end }}

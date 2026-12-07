@@ -11,6 +11,7 @@ on:
       - 'scripts/verify-openmetrics-dashboard.sh'
       - 'scripts/verify-alerts.sh'
       - 'scripts/memgraph-alerts-test.yml'
+      - 'scripts/verify-memory-limit.sh'
       - '.github/workflows/lint-test-memgraph.yml'
 
 
@@ -47,6 +48,8 @@ jobs:
 
       - name: Verify the Memgraph alert rules
         run: ./scripts/verify-alerts.sh
+      - name: Verify the derived memory limit
+        run: ./scripts/verify-memory-limit.sh
 
       - name: Set up chart-testing
         uses: helm/chart-testing-action@720270857a28afd41e2426521a7801db09e9b510 # v2.9.0

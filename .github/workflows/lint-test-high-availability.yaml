@@ -11,6 +11,7 @@ on:
       - "scripts/verify-openmetrics-dashboard.sh"
       - "scripts/verify-alerts.sh"
       - "scripts/memgraph-alerts-test.yml"
+      - "scripts/verify-memory-limit.sh"
       - ".github/workflows/lint-test-high-availability.yaml"
 
 jobs:
@@ -48,6 +49,8 @@ jobs:
 
       - name: Verify the Memgraph alert rules
         run: ./scripts/verify-alerts.sh
+      - name: Verify the derived memory limit
+        run: ./scripts/verify-memory-limit.sh
 
       - name: Download dependencies
         run: |
