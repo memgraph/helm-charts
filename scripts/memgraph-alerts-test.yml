@@ -421,14 +421,18 @@ tests:
 
   - interval: 1m
     input_series:
-      - series: 'memgraph_snapshot_failures_total{cluster="test",instance="data-0",database="memgraph",reason="io"}'
+      - series: 'memgraph_snapshot_failures_total{cluster="test",instance="data-0",database="memgraph",reason="no_space"}'
+        values: '0 0 1x2'
+      - series: 'memgraph_snapshot_failures_total{cluster="test",instance="data-1",database="memgraph",reason="write_error"}'
         values: '0 0 1x2'
     alert_rule_test:
       - eval_time: 3m
         alertname: MemgraphSnapshotFailing
         exp_alerts:
-          - exp_labels: {severity: critical, cluster: test, instance: data-0, database: memgraph, reason: io}
-            exp_annotations: {summary: "Snapshots of memgraph on data-0 are failing (io, cluster test)"}
+          - exp_labels: {severity: critical, cluster: test, instance: data-0, database: memgraph, reason: no_space}
+            exp_annotations: {summary: "Snapshots of memgraph on data-0 are failing (no_space, cluster test)"}
+          - exp_labels: {severity: warning, cluster: test, instance: data-1, database: memgraph, reason: write_error}
+            exp_annotations: {summary: "Snapshots of memgraph on data-1 are failing (write_error, cluster test)"}
 
   - interval: 1m
     input_series:

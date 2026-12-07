@@ -52,8 +52,12 @@ groups:
         labels: {severity: warning}
         annotations: {summary: "An open transaction is blocking garbage collection on {{ $labels.database }} ({{ $labels.instance }}, cluster {{ $labels.cluster }})"}
       - alert: MemgraphSnapshotFailing
-        expr: sum by (cluster, instance, database, reason) (increase(memgraph_snapshot_failures_total[30m])) > 0
+        expr: sum by (cluster, instance, database, reason) (increase(memgraph_snapshot_failures_total{reason="no_space"}[30m])) > 0
         labels: {severity: critical}
+        annotations: {summary: "Snapshots of {{ $labels.database }} on {{ $labels.instance }} are failing ({{ $labels.reason }}, cluster {{ $labels.cluster }})"}
+      - alert: MemgraphSnapshotFailing
+        expr: sum by (cluster, instance, database, reason) (increase(memgraph_snapshot_failures_total{reason!="no_space"}[30m])) > 0
+        labels: {severity: warning}
         annotations: {summary: "Snapshots of {{ $labels.database }} on {{ $labels.instance }} are failing ({{ $labels.reason }}, cluster {{ $labels.cluster }})"}
       - alert: MemgraphSnapshotStale
         expr: time() - min by (cluster, instance, database) (memgraph_last_snapshot_timestamp_seconds > 0) > 6 * 3600
