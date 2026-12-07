@@ -16,7 +16,7 @@ failures=0
 dashboards() {
   local chart="$1" rendered
   shift
-  rendered="$(helm template test "$chart" "$@")"
+  rendered="$(helm template test "$chart" "$@")" || { echo "render failed"; return; }
   { grep -oE '^  memgraph-[0-9]+-[a-z-]+\.json' <<<"$rendered" || true; } | tr -d ' ' | sort | paste -sd' ' -
 }
 
