@@ -163,7 +163,7 @@
       "description": "How many instances accept writes. 1 is healthy; 0 means nothing accepts writes, 2 or more is split brain.",
       "targets": [
         {
-          "expr": "count(memgraph_accepts_writes{cluster=~\"$cluster\"} == 1) or vector(0)",
+          "expr": "count(memgraph_accepts_writes{cluster=~\"$cluster\"} == 1) or 0 * count(max_over_time(memgraph_build_info{cluster=~\"$cluster\"}[7d]))",
           "legendFormat": "writeable mains"
         }
       ],
