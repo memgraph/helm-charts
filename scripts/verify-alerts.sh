@@ -80,9 +80,10 @@ check "standalone provisions no HA or replication rules" 0 \
 tests="$(mktemp -d)"
 trap 'rm -rf "$tests"' EXIT
 render "$HA" "${ENABLED[@]}" "${DIRECT[@]}" | sed -n '/^spec:/,$p' | tail -n +2 | sed 's/^  //' >"$tests/rules.yml"
+render "$STANDALONE" "${ENABLED[@]}" "${DIRECT[@]}" | sed -n '/^spec:/,$p' | tail -n +2 | sed 's/^  //' >"$tests/standalone.yml"
 cp scripts/memgraph-alerts-test.yml "$tests/test.yml"
 if tar -C "$tests" -c . | docker run --rm -i --entrypoint sh prom/prometheus:v3.5.0 \
-    -c 'mkdir /tmp/t && tar -x -C /tmp/t && promtool test rules /tmp/t/test.yml'; then
+    -c 'mkdir /tmp/t && tar -x -C /tmp/t && promtool check rules /tmp/t/standalone.yml && promtool test rules /tmp/t/test.yml'; then
   echo "ok       promtool unit tests"
 else
   echo "NOT OK   promtool unit tests" >&2
