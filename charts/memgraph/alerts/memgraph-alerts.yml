@@ -12,11 +12,11 @@ groups:
         labels: {severity: warning}
         annotations: {summary: "StatefulSet {{ $labels.namespace }}/{{ $labels.statefulset }} has fewer ready Memgraph pods than it asks for (Kubernetes only)"}
       - alert: MemgraphRestarted
-        expr: sum by (namespace, pod) (increase(kube_pod_container_status_restarts_total[15m])) * on (namespace, pod) group_left () max by (namespace, pod) (max_over_time(memgraph_build_info[1h])) > 0 unless on (namespace, pod) (max by (namespace, pod) (kube_pod_container_status_last_terminated_reason{reason="OOMKilled"}) == 1)
+        expr: sum by (namespace, pod) (increase(kube_pod_container_status_restarts_total{container=~"memgraph|memgraph-data|memgraph-coordinator"}[15m])) * on (namespace, pod) group_left () max by (namespace, pod) (max_over_time(memgraph_build_info[1h])) > 0 unless on (namespace, pod) (max by (namespace, pod) (kube_pod_container_status_last_terminated_reason{container=~"memgraph|memgraph-data|memgraph-coordinator",reason="OOMKilled"}) == 1)
         labels: {severity: warning}
         annotations: {summary: "Memgraph pod {{ $labels.pod }} restarted in the last 15 minutes (Kubernetes only)"}
       - alert: MemgraphOOMKilled
-        expr: max by (namespace, pod) (kube_pod_container_status_last_terminated_reason{reason="OOMKilled"}) * on (namespace, pod) (sum by (namespace, pod) (increase(kube_pod_container_status_restarts_total[15m])) > 0) * on (namespace, pod) group_left () max by (namespace, pod) (max_over_time(memgraph_build_info[1h])) > 0
+        expr: max by (namespace, pod) (kube_pod_container_status_last_terminated_reason{container=~"memgraph|memgraph-data|memgraph-coordinator",reason="OOMKilled"}) * on (namespace, pod) (sum by (namespace, pod) (increase(kube_pod_container_status_restarts_total{container=~"memgraph|memgraph-data|memgraph-coordinator"}[15m])) > 0) * on (namespace, pod) group_left () max by (namespace, pod) (max_over_time(memgraph_build_info[1h])) > 0
         labels: {severity: critical}
         annotations: {summary: "Memgraph pod {{ $labels.pod }} was killed for running out of memory (Kubernetes only)"}
   - name: memgraph-queries
