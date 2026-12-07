@@ -1,11 +1,18 @@
-{{- if and .Values.prometheus.prometheusRule.enabled .Values.scrapeMemgraphDirectly }}
+{{- if and (dig "prometheusRule" "enabled" false .Values.prometheus) .Values.scrapeMemgraphDirectly }}
 {{- /* alerts/memgraph-alerts.yml reads every deployment in Prometheus; scope each memgraph_* selector to this release. */}}
-{{- $cluster := .Values.prometheus.cluster | default .Release.Name }}
+{{- $cluster := toString (.Values.prometheus.cluster | default .Release.Name) }}
+{{- if not (regexMatch "^[A-Za-z0-9_.-]+$" $cluster) }}
+{{- fail (printf "prometheus.cluster %q may hold only letters, digits, '_', '.' and '-' for the alert rules." $cluster) }}
+{{- end }}
+{{- $staleHours := dig "prometheusRule" "snapshotStaleHours" 6 .Values.prometheus | default 6 }}
+{{- if not (regexMatch "^[0-9]+(\\.[0-9]+)?$" (toString $staleHours)) }}
+{{- fail (printf "prometheus.prometheusRule.snapshotStaleHours %q must be a positive number of hours." (toString $staleHours)) }}
+{{- end }}
 {{- $rules := .Files.Get "alerts/memgraph-alerts.yml" }}
-{{- $rules = regexReplaceAll "(memgraph_[a-z_]+)\\{" $rules (printf "${1}{cluster=%q," $cluster) }}
-{{- $rules = regexReplaceAll "(memgraph_[a-z_]+)([^a-z_{])" $rules (printf "${1}{cluster=%q}${2}" $cluster) }}
+{{- $rules = regexReplaceAll "(memgraph_[a-zA-Z0-9_]+)\\{" $rules (printf "${1}{cluster=%q," $cluster) }}
+{{- $rules = regexReplaceAll "(memgraph_[a-zA-Z0-9_]+)([^a-zA-Z0-9_{])" $rules (printf "${1}{cluster=%q}${2}" $cluster) }}
 {{- $rules = $rules | replace "MEMGRAPH_NAMESPACE" .Release.Namespace | replace "MEMGRAPH_STATEFULSETS" "memgraph-(data|coordinator)-[0-9]+" }}
-{{- $rules = replace "> 6 * 3600" (printf "> %v * 3600" (.Values.prometheus.prometheusRule.snapshotStaleHours | default 6)) $rules }}
+{{- $rules = replace "> 6 * 3600" (printf "> %v * 3600" $staleHours) $rules }}
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:

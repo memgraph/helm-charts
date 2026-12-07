@@ -6,7 +6,7 @@ rule_files:
 evaluation_interval: 1m
 tests:
   # A target that answers scrapes with an error (a lapsed licence returns 400) keeps
-  # up at 0 for as long as the outage lasts, after its memgraph_* series vanish.
+  # up at 0 for up to 7 days of outage, after its memgraph_* series vanish.
   - interval: 1m
     input_series:
       - series: 'up{cluster="test",instance="data-0",job="memgraph"}'
@@ -24,12 +24,12 @@ tests:
         alertname: MemgraphTargetDown
         exp_alerts:
           - exp_labels: {severity: warning, cluster: test, instance: data-0, job: memgraph}
-            exp_annotations: {summary: "Prometheus cannot scrape Memgraph at data-0"}
+            exp_annotations: {summary: "Prometheus cannot scrape Memgraph at data-0 in cluster test"}
       - eval_time: 120m
         alertname: MemgraphTargetDown
         exp_alerts:
           - exp_labels: {severity: warning, cluster: test, instance: data-0, job: memgraph}
-            exp_annotations: {summary: "Prometheus cannot scrape Memgraph at data-0"}
+            exp_annotations: {summary: "Prometheus cannot scrape Memgraph at data-0 in cluster test"}
 
   # A pod that is gone leaves no up series; its StatefulSet stays short of ready
   # replicas for as long as the outage lasts. A deliberate scale-down lowers the
@@ -253,7 +253,7 @@ tests:
         alertname: MemgraphStrictSyncAborts
         exp_alerts:
           - exp_labels: {severity: critical, cluster: test, instance: data-0, mg_instance: instance_2, reason: timeout}
-            exp_annotations: {summary: "STRICT_SYNC commits are being rolled back on data-0 in cluster test"}
+            exp_annotations: {summary: "STRICT_SYNC commits are being rolled back on data-0 because of replica instance_2 (timeout, cluster test)"}
 
   - interval: 1m
     input_series:
@@ -267,18 +267,18 @@ tests:
         alertname: MemgraphSyncReplicaUnconfirmed
         exp_alerts:
           - exp_labels: {severity: warning, cluster: test, instance: data-0, mg_instance: instance_2, reason: not_in_sync}
-            exp_annotations: {summary: "SYNC replicas keep failing to confirm commits on data-0 in cluster test"}
+            exp_annotations: {summary: "Replica instance_2 keeps failing to confirm commits from data-0 (not_in_sync, cluster test)"}
 
   - interval: 1m
     input_series:
-      - series: 'memgraph_replica_recovery_fail_total{cluster="test",instance="data-0",mg_instance="instance_2"}'
+      - series: 'memgraph_replica_recovery_fail_total{cluster="test",instance="data-0"}'
         values: '0 0 1x3'
     alert_rule_test:
       - eval_time: 4m
         alertname: MemgraphReplicaRecoveryFailing
         exp_alerts:
-          - exp_labels: {severity: warning, cluster: test, instance: data-0, mg_instance: instance_2}
-            exp_annotations: {summary: "Recovery of instance_2 in cluster test keeps failing"}
+          - exp_labels: {severity: warning, cluster: test, instance: data-0}
+            exp_annotations: {summary: "The main on data-0 failed to recover a replica in cluster test"}
 
   - interval: 1m
     input_series:
@@ -293,6 +293,18 @@ tests:
           - exp_labels: {severity: critical, cluster: test}
             exp_annotations: {summary: "The coordinators in cluster test have no leader"}
 
+  # One coordinator cut off from a cluster that still has a leader.
+  - interval: 1m
+    input_series:
+      - series: 'memgraph_raft_has_leader{cluster="test",instance="coordinator-1"}'
+        values: '1 1 0x5'
+      - series: 'memgraph_raft_has_leader{cluster="test",instance="coordinator-2"}'
+        values: '1x7'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: MemgraphNoRaftLeader
+        exp_alerts: []
+
   - interval: 1m
     input_series:
       - series: 'memgraph_raft_has_leader{cluster="test",instance="coordinator-1"}'
@@ -305,7 +317,7 @@ tests:
         alertname: MemgraphCoordinatorsDown
         exp_alerts:
           - exp_labels: {severity: critical, cluster: test}
-            exp_annotations: {summary: "No coordinator reports Raft status"}
+            exp_annotations: {summary: "No coordinator in cluster test reports Raft status"}
 
   - interval: 1m
     input_series:
@@ -407,6 +419,24 @@ tests:
         exp_alerts:
           - exp_labels: {severity: critical, cluster: test, instance: data-0}
             exp_annotations: {summary: "data-0 in cluster test uses 97% of its memory limit"}
+      - eval_time: 7m
+        alertname: MemgraphMemoryNearLimit
+        exp_alerts: []
+
+  # A memory limit of 0 means Memgraph has none.
+  - interval: 1m
+    input_series:
+      - series: 'memgraph_memory_tracked_bytes{cluster="test",instance="data-0"}'
+        values: '970x10'
+      - series: 'memgraph_memory_limit_bytes{cluster="test",instance="data-0"}'
+        values: '0x10'
+    alert_rule_test:
+      - eval_time: 7m
+        alertname: MemgraphMemoryNearLimit
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: MemgraphMemoryCritical
+        exp_alerts: []
 
   - interval: 1m
     input_series:
@@ -417,7 +447,7 @@ tests:
         alertname: MemgraphUnreleasedDeltasGrowing
         exp_alerts:
           - exp_labels: {severity: warning, cluster: test, instance: data-0, database: memgraph}
-            exp_annotations: {summary: "An open transaction is blocking garbage collection on memgraph (data-0, cluster test)"}
+            exp_annotations: {summary: "20000 unreleased deltas for 5 minutes on memgraph (data-0, cluster test); a long transaction may be blocking garbage collection"}
 
   - interval: 1m
     input_series:
@@ -430,9 +460,9 @@ tests:
         alertname: MemgraphSnapshotFailing
         exp_alerts:
           - exp_labels: {severity: critical, cluster: test, instance: data-0, database: memgraph, reason: no_space}
-            exp_annotations: {summary: "Snapshots of memgraph on data-0 are failing (no_space, cluster test)"}
+            exp_annotations: {summary: "A snapshot of memgraph on data-0 failed (no_space, cluster test)"}
           - exp_labels: {severity: warning, cluster: test, instance: data-1, database: memgraph, reason: write_error}
-            exp_annotations: {summary: "Snapshots of memgraph on data-1 are failing (write_error, cluster test)"}
+            exp_annotations: {summary: "A snapshot of memgraph on data-1 failed (write_error, cluster test)"}
 
   - interval: 1m
     input_series:
@@ -475,6 +505,18 @@ tests:
       - eval_time: 2m
         alertname: MemgraphLicenceExpiringSoon
         exp_alerts: []
+
+  # A lapsed licence removes the gauge and fails the scrape; the alert keeps firing.
+  - interval: 1m
+    input_series:
+      - series: 'memgraph_license_expiry_timestamp_seconds{cluster="test",instance="data-0"}'
+        values: '120x2 stale'
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: MemgraphLicenceExpiringCritical
+        exp_alerts:
+          - exp_labels: {severity: critical, cluster: test}
+            exp_annotations: {summary: "The licence in cluster test has expired; enterprise features and metrics have stopped"}
 
   # Another release's deployment: the rules of release "test" ignore it.
   - interval: 1m

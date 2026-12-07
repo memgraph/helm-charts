@@ -10,6 +10,7 @@ on:
       - "scripts/verify-dashboards.sh"
       - "scripts/verify-openmetrics-dashboard.sh"
       - "scripts/verify-alerts.sh"
+      - "scripts/memgraph-alerts-test.yml"
       - ".github/workflows/lint-test-high-availability.yaml"
 
 jobs:

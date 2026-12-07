@@ -32,8 +32,8 @@ count() {
 # memgraph_* names not followed by the cluster selector.
 unscoped() {
   local cluster="$1" rendered="$2"
-  { grep -oE 'memgraph_[a-z_]+(\{[^}]*)?' <<<"$rendered" || true; } \
-    | { grep -vE "^memgraph_[a-z_]+\\{cluster=\"${cluster}\"" || true; } | wc -l | tr -d ' '
+  { grep -oE 'memgraph_[a-zA-Z0-9_]+(\{[^}]*)?' <<<"$rendered" || true; } \
+    | { grep -vE "^memgraph_[a-zA-Z0-9_]+\\{cluster=\"${cluster}\"" || true; } | wc -l | tr -d ' '
 }
 
 check() {
@@ -65,6 +65,17 @@ for chart in "$STANDALONE" "$HA"; do
   check "${chart} snapshots go stale after snapshotStaleHours" 1 "$(count '> 12 \* 3600' "$rendered")"
 done
 
+for chart in "$STANDALONE" "$HA"; do
+  rendered="$(render "$chart" "${ENABLED[@]}" "${DIRECT[@]}" --set prometheus.cluster=2024)"
+  check "${chart} rules read a numeric prometheus.cluster as a string" 0 "$(unscoped 2024 "$rendered")"
+  for bad in 'prometheus.cluster=prod #1' 'prometheus.prometheusRule.snapshotStaleHours=6h'; do
+    check "${chart} refuses ${bad}" failed \
+      "$(helm template test "$chart" "${ENABLED[@]}" "${DIRECT[@]}" --set-string "$bad" >/dev/null 2>&1 && echo rendered || echo failed)"
+  done
+  check "${chart} renders after --reuse-values from a release without prometheusRule" rendered \
+    "$(helm template test "$chart" "${DIRECT[@]}" --set prometheus.prometheusRule=null >/dev/null 2>&1 && echo rendered || echo failed)"
+done
+
 # An upgrade with --reuse-values keeps the earlier release's values, which have no
 # prometheusRule block beyond enabled; the rules must still render valid PromQL.
 for chart in "$STANDALONE" "$HA"; do
@@ -80,6 +91,18 @@ check "standalone provisions the 15 single-instance rules" 15 \
 check "standalone provisions no HA or replication rules" 0 \
   "$(count 'alert: Memgraph(WriteableMains|Failover|Replica|SyncReplica|StrictSync|NoRaft|Coordinator|RaftTerm|MixedVersions)' \
     "$(render "$STANDALONE" "${ENABLED[@]}" "${DIRECT[@]}")")"
+
+# The standalone rules are copies of HA rules, which the unit tests cover.
+check "every standalone rule is an HA rule" 0 "$(python3 - "$STANDALONE/alerts/memgraph-alerts.yml" "$HA/alerts/memgraph-alerts.yml" <<'PY'
+import sys, yaml
+rules = lambda path: [r for g in yaml.safe_load(open(path))["groups"] for r in g["rules"]]
+ha = rules(sys.argv[2])
+print(sum(r not in ha for r in rules(sys.argv[1])))
+PY
+)"
+for alert in $(grep -oE 'alert: Memgraph[A-Za-z]+' "$HA/alerts/memgraph-alerts.yml" | cut -d' ' -f2 | sort -u); do
+  grep -q "alertname: ${alert}$" scripts/memgraph-alerts-test.yml || check "${alert} has a unit test" yes no
+done
 
 # Unit tests: every rule fires on the series it watches, and only for its own
 # release. promtool runs in the Prometheus image, so it needs Docker.
