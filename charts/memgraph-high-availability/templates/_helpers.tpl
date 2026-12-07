@@ -410,7 +410,7 @@ limit or the args already set --memory-limit. Takes a dict with "resources" and 
 {{- define "memgraph.memoryLimitArg" -}}
 {{- $limit := dig "limits" "memory" "" (.resources | default dict) -}}
 {{- $userSets := false -}}
-{{- range .args }}{{ if hasPrefix "--memory-limit" (toString .) }}{{ $userSets = true }}{{ end }}{{ end -}}
+{{- range .args }}{{ if regexMatch "^--?memory[-_]limit(=|$)" (toString .) }}{{ $userSets = true }}{{ end }}{{ end -}}
 {{- if and $limit (not $userSets) -}}
 {{- $bytes := 0.0 -}}
 {{- if kindIs "string" $limit -}}

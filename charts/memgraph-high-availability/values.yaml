@@ -506,7 +506,7 @@ commonArgs:
       log_retention_days: 35
 
 # When resources.data or resources.coordinators sets limits.memory and an instance's args
-# have no --memory-limit, the chart adds --memory-limit at 90% of the container limit, so
+# have no --memory-limit or --memory_limit, the chart adds --memory-limit at 90% of the container limit, so
 # Memgraph refuses queries before the kernel kills the container. If you set
 # --memory-limit yourself, keep it below the container limit.
 #

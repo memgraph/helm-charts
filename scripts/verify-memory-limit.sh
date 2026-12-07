@@ -32,6 +32,10 @@ check "standalone derives 90% of 2G" "1x--memory-limit=1716" "$(limits "$STANDAL
 check "standalone derives 90% of a byte count" "1x--memory-limit=921" "$(limits "$STANDALONE" --set resources.limits.memory=1073741824)"
 check "standalone keeps the user's --memory-limit" "1x--memory-limit=1000" \
   "$(limits "$STANDALONE" --set resources.limits.memory=2Gi --set-json 'memgraphConfig=["--memory-limit=1000"]')"
+for flag in --memory_limit=1000 -memory-limit=1000 -memory_limit=1000; do
+  check "standalone keeps the user's ${flag%%=*}" "" \
+    "$(limits "$STANDALONE" --set resources.limits.memory=2Gi --set-json "memgraphConfig=[\"${flag}\"]")"
+done
 check "standalone refuses a quantity it cannot read" "render failed" "$(limits "$STANDALONE" --set resources.limits.memory=2gb)"
 
 check "HA without container limits sets none" "" "$(limits "$HA")"
