@@ -240,7 +240,7 @@ limit or the args already set --memory-limit. Takes a dict with "resources" and 
 {{- $unit := trimPrefix $number $limit -}}
 {{- $factors := dict "" 1.0 "k" 1e3 "M" 1e6 "G" 1e9 "T" 1e12 "Ki" 1024.0 "Mi" 1048576.0 "Gi" 1073741824.0 "Ti" 1099511627776.0 -}}
 {{- if or (not $number) (not (hasKey $factors $unit)) -}}
-{{- fail (printf "Cannot read the container memory limit %q; set --memory-limit in the Memgraph args instead." $limit) -}}
+{{- fail (printf "Cannot read the container memory limit %q; set --memory-limit in memgraphConfig instead." $limit) -}}
 {{- end -}}
 {{- $bytes = mulf $number (get $factors $unit) -}}
 {{- else -}}
