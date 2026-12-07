@@ -65,6 +65,8 @@ check "standalone vmagent labels the pod" 1 \
   "$(count '^[[:space:]]*instance: test-memgraph-0$' "$rendered")"
 check "standalone vmagent sets the namespace" 1 \
   "$(count '^[[:space:]]*namespace: "default"$' "$rendered")"
+check "standalone vmagent sets pod to the pod name" 1 \
+  "$(count '^[[:space:]]*pod: test-memgraph-0$' "$rendered")"
 
 for chart in "$STANDALONE" "$HA"; do
   rendered="$(render "$chart" "${VMAGENT[@]}")"
@@ -87,6 +89,8 @@ check "HA vmagent labels each data pod" 2 \
   "$(count '^[[:space:]]*instance: memgraph-data-[01]-0$' "$rendered")"
 check "HA vmagent sets namespace on every target" 5 \
   "$(count '^[[:space:]]*namespace: "default"$' "$rendered")"
+check "HA vmagent sets pod to the pod name on every target" 5 \
+  "$(count '^[[:space:]]*pod: memgraph-(coordinator-[1-3]|data-[01])-0$' "$rendered")"
 
 if ((failures > 0)); then
   echo "${failures} check(s) failed" >&2
