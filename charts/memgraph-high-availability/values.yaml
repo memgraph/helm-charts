@@ -354,8 +354,8 @@ prometheus:
   # Provision Grafana dashboards as ConfigMaps for a Grafana sidecar (such as
   # kube-prometheus-stack's) to load: the "Memgraph OpenMetrics" dashboard and, with
   # scrapeMemgraphDirectly=true, the Memgraph overview, topology, replication,
-  # queries, and memory dashboards. They use a datasource template variable, so they bind to
-  # Grafana's default Prometheus.
+  # queries, and memory dashboards. They use a datasource template variable, so they
+  # bind to Grafana's default Prometheus.
   grafanaDashboard:
     enabled: false
     # Namespace for the ConfigMap; must be one the Grafana sidecar watches (default:
