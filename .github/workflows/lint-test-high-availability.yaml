@@ -8,6 +8,7 @@ on:
       - "scripts/verify-instance-label.sh"
       - "scripts/lib.sh"
       - "scripts/verify-dashboards.sh"
+      - "scripts/verify-openmetrics-dashboard.sh"
       - ".github/workflows/lint-test-high-availability.yaml"
 
 jobs:
@@ -39,6 +40,8 @@ jobs:
 
       - name: Verify the Memgraph dashboards
         run: ./scripts/verify-dashboards.sh
+      - name: Verify the OpenMetrics dashboard
+        run: ./scripts/verify-openmetrics-dashboard.sh
 
       - name: Download dependencies
         run: |
