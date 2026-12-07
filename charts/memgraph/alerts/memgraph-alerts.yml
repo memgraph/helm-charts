@@ -47,7 +47,7 @@ groups:
         for: 2m
         labels: {severity: critical}
         annotations: {summary: "{{ $labels.instance }} in cluster {{ $labels.cluster }} uses {{ $value | humanizePercentage }} of its memory limit"}
-      - alert: MemgraphUnreleasedDeltasGrowing
+      - alert: MemgraphUnreleasedDeltasHigh
         expr: min_over_time(memgraph_unreleased_delta_objects[5m]) > 10000
         labels: {severity: warning}
         annotations: {summary: "{{ $value }} unreleased deltas for 5 minutes on {{ $labels.database }} ({{ $labels.instance }}, cluster {{ $labels.cluster }}); a long transaction may be blocking garbage collection"}

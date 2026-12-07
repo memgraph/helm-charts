@@ -444,7 +444,7 @@ tests:
         values: '20000x10'
     alert_rule_test:
       - eval_time: 6m
-        alertname: MemgraphUnreleasedDeltasGrowing
+        alertname: MemgraphUnreleasedDeltasHigh
         exp_alerts:
           - exp_labels: {severity: warning, cluster: test, instance: data-0, database: memgraph}
             exp_annotations: {summary: "20000 unreleased deltas for 5 minutes on memgraph (data-0, cluster test); a long transaction may be blocking garbage collection"}
