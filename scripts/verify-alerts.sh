@@ -94,10 +94,9 @@ check "standalone provisions no HA or replication rules" 0 \
 
 # The standalone rules are copies of HA rules, which the unit tests cover.
 check "every standalone rule is an HA rule" 0 "$(python3 - "$STANDALONE/alerts/memgraph-alerts.yml" "$HA/alerts/memgraph-alerts.yml" <<'PY'
-import sys, yaml
-rules = lambda path: [r for g in yaml.safe_load(open(path))["groups"] for r in g["rules"]]
-ha = rules(sys.argv[2])
-print(sum(r not in ha for r in rules(sys.argv[1])))
+import re, sys
+standalone, ha = (open(path).read() for path in sys.argv[1:])
+print(sum(rule not in ha for rule in re.findall(r"^ +- alert:.*\n(?:^ {8}.*\n)*", standalone, re.M)))
 PY
 )"
 for alert in $(grep -oE 'alert: Memgraph[A-Za-z]+' "$HA/alerts/memgraph-alerts.yml" | cut -d' ' -f2 | sort -u); do
