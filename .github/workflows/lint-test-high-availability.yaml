@@ -7,6 +7,7 @@ on:
       - "scripts/verify-metrics-format.sh"
       - "scripts/verify-instance-label.sh"
       - "scripts/lib.sh"
+      - "scripts/verify-dashboards.sh"
       - ".github/workflows/lint-test-high-availability.yaml"
 
 jobs:
@@ -35,6 +36,9 @@ jobs:
 
       - name: Verify the instance label
         run: ./scripts/verify-instance-label.sh
+
+      - name: Verify the Memgraph dashboards
+        run: ./scripts/verify-dashboards.sh
 
       - name: Download dependencies
         run: |

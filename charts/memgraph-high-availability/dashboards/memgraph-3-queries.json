@@ -1,0 +1,1267 @@
+{
+  "uid": "memgraph-3-queries",
+  "title": "Memgraph query performance",
+  "tags": [
+    "memgraph"
+  ],
+  "schemaVersion": 39,
+  "refresh": "10s",
+  "links": [
+    {
+      "type": "dashboards",
+      "tags": [
+        "memgraph"
+      ],
+      "asDropdown": true,
+      "title": "Memgraph dashboards",
+      "includeVars": true,
+      "keepTime": true
+    }
+  ],
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "type": "datasource",
+        "query": "prometheus"
+      },
+      {
+        "name": "cluster",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "query": "label_values(memgraph_build_info, cluster)",
+        "refresh": 2,
+        "description": "The cluster label your scrape config sets; empty if it sets none."
+      },
+      {
+        "name": "instance",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "query": "label_values(memgraph_memory_res_bytes{cluster=~\"$cluster\"}, instance)",
+        "includeAll": true,
+        "multi": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "refresh": 2
+      },
+      {
+        "name": "database",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "query": "label_values(memgraph_vertex_count{cluster=~\"$cluster\"}, database)",
+        "includeAll": true,
+        "multi": true,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "refresh": 2
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Queries per second",
+      "description": "Queries per second, successful and failed.",
+      "targets": [
+        {
+          "expr": "sum by (database) (rate(memgraph_query_duration_seconds_count{database=~\"$database\",database!=\"\",cluster=~\"$cluster\",instance=~\"$instance\"}[$__rate_interval])) > 0",
+          "legendFormat": "{{database}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "showPoints": "never"
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(.* )?none( .*)?$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e6e6e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "CPU",
+      "description": "CPU cores used per Memgraph pod (Kubernetes only). Low queries per second with high CPU means queries are working hard; with low CPU, they are waiting. All databases: the database picker does not apply.",
+      "targets": [
+        {
+          "expr": "sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{container!=\"\"}[2m])) * on (namespace, pod) group_left () max by (namespace, pod) (memgraph_build_info{cluster=~\"$cluster\",instance=~\"$instance\"})",
+          "legendFormat": "{{pod}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: cores",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "showPoints": "never"
+          },
+          "decimals": 1,
+          "noValue": "Kubernetes only",
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(.* )?none( .*)?$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e6e6e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 0
+      },
+      "id": 2,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Transactions per second",
+      "description": "Transactions committed and rolled back per second. Rolled back counts explicit ROLLBACK only.",
+      "targets": [
+        {
+          "expr": "sum(rate(memgraph_committed_transactions_total{database=~\"$database\",database!=\"\",cluster=~\"$cluster\",instance=~\"$instance\"}[$__rate_interval]))",
+          "legendFormat": "committed"
+        },
+        {
+          "expr": "sum(rate(memgraph_rolled_back_transactions_total{database=~\"$database\",database!=\"\",cluster=~\"$cluster\",instance=~\"$instance\"}[$__rate_interval]))",
+          "legendFormat": "rolled back"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "showPoints": "never"
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "committed"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "rolled back"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(.* )?none( .*)?$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e6e6e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 8
+      },
+      "id": 3,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Active transactions",
+      "description": "Transactions open now on each instance. Rising while queries per second fall means queries are waiting.",
+      "targets": [
+        {
+          "expr": "sum by (instance) (memgraph_active_transactions{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"}) and on (instance) (max by (instance) (memgraph_replication_role{cluster=~\"$cluster\",instance=~\"$instance\"}) == 1)",
+          "legendFormat": "{{instance}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "showPoints": "never"
+          },
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(.* )?none( .*)?$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e6e6e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 8
+      },
+      "id": 4,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Longest transaction",
+      "description": "Age of the oldest open transaction per data instance. A line that keeps climbing is a stuck or forgotten transaction, which also holds back garbage collection (Unreleased deltas). Find it with SHOW TRANSACTIONS and end it with TERMINATE TRANSACTIONS.",
+      "targets": [
+        {
+          "expr": "max by (instance) (memgraph_longest_transaction_seconds{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"}) and on (instance) (max by (instance) (memgraph_replication_role{cluster=~\"$cluster\",instance=~\"$instance\"}) == 1)",
+          "legendFormat": "{{instance}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "showPoints": "never"
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(.* )?none( .*)?$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e6e6e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 16
+      },
+      "id": 5,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Client connections",
+      "description": "Open client connections per instance. Many connections with few active transactions suggests idle or leaked connections.",
+      "targets": [
+        {
+          "expr": "memgraph_active_sessions{cluster=~\"$cluster\",instance=~\"$instance\"}",
+          "legendFormat": "{{instance}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "showPoints": "never"
+          },
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(.* )?none( .*)?$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e6e6e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 16
+      },
+      "id": 6,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Latency",
+      "description": "Server time per query, from parsing to the last result or commit: p50, p95, p99. The dashed line is running the plan alone; the gap is parsing, planning, waiting, and committing. Orange and red lines at 1 s and 5 s, as on the executive summary.",
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.5, sum by (le) (rate(memgraph_query_duration_seconds_bucket{database=~\"$database\",database!=\"\",cluster=~\"$cluster\",instance=~\"$instance\"}[$__rate_interval]) ))",
+          "legendFormat": "p50"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(memgraph_query_duration_seconds_bucket{database=~\"$database\",database!=\"\",cluster=~\"$cluster\",instance=~\"$instance\"}[$__rate_interval]) ))",
+          "legendFormat": "p95"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(memgraph_query_duration_seconds_bucket{database=~\"$database\",database!=\"\",cluster=~\"$cluster\",instance=~\"$instance\"}[$__rate_interval]) ))",
+          "legendFormat": "p99"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(memgraph_query_execution_latency_seconds_bucket{database=~\"$database\",database!=\"\",cluster=~\"$cluster\",instance=~\"$instance\"}[$__rate_interval]) ))",
+          "legendFormat": "p99 running the plan"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "thresholdsStyle": {
+              "mode": "dashed"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 5
+              }
+            ]
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "p99 running the plan"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e6e6e"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(.* )?none( .*)?$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e6e6e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 24
+      },
+      "id": 7,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Where time goes",
+      "description": "p99 of starting a transaction, waiting for the commit lock, and committing: on the main, or on each picked instance. A rise in starting or the lock wait means transactions are queuing behind commits or index creation.",
+      "targets": [
+        {
+          "expr": "(label_replace(histogram_quantile(0.99, sum by (le) (rate(memgraph_transaction_begin_seconds_bucket{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"}[$__rate_interval]) and on (instance) (memgraph_replication_role{role=\"main\",cluster=~\"$cluster\",instance=~\"$instance\"} == 1))), \"instance\", \"main\", \"\", \"\") and on () (count(memgraph_build_info{cluster=~\"$cluster\",instance=~\"$instance\"}) == count(memgraph_build_info{cluster=~\"$cluster\"}))) or (histogram_quantile(0.99, sum by (le, instance) (rate(memgraph_transaction_begin_seconds_bucket{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"}[$__rate_interval]) and on (instance) (max by (instance) (memgraph_replication_role{cluster=~\"$cluster\",instance=~\"$instance\"}) == 1))) unless on () (count(memgraph_build_info{cluster=~\"$cluster\",instance=~\"$instance\"}) == count(memgraph_build_info{cluster=~\"$cluster\"})))",
+          "legendFormat": "starting a transaction {{instance}}"
+        },
+        {
+          "expr": "(label_replace(histogram_quantile(0.99, sum by (le) (rate(memgraph_commit_lock_wait_seconds_bucket{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"}[$__rate_interval]) and on (instance) (memgraph_replication_role{role=\"main\",cluster=~\"$cluster\",instance=~\"$instance\"} == 1))), \"instance\", \"main\", \"\", \"\") and on () (count(memgraph_build_info{cluster=~\"$cluster\",instance=~\"$instance\"}) == count(memgraph_build_info{cluster=~\"$cluster\"}))) or (histogram_quantile(0.99, sum by (le, instance) (rate(memgraph_commit_lock_wait_seconds_bucket{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"}[$__rate_interval]) and on (instance) (max by (instance) (memgraph_replication_role{cluster=~\"$cluster\",instance=~\"$instance\"}) == 1))) unless on () (count(memgraph_build_info{cluster=~\"$cluster\",instance=~\"$instance\"}) == count(memgraph_build_info{cluster=~\"$cluster\"})))",
+          "legendFormat": "waiting for the commit lock {{instance}}"
+        },
+        {
+          "expr": "(label_replace(histogram_quantile(0.99, sum by (le) (rate(memgraph_commit_seconds_bucket{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"}[$__rate_interval]) and on (instance) (memgraph_replication_role{role=\"main\",cluster=~\"$cluster\",instance=~\"$instance\"} == 1))), \"instance\", \"main\", \"\", \"\") and on () (count(memgraph_build_info{cluster=~\"$cluster\",instance=~\"$instance\"}) == count(memgraph_build_info{cluster=~\"$cluster\"}))) or (histogram_quantile(0.99, sum by (le, instance) (rate(memgraph_commit_seconds_bucket{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"}[$__rate_interval]) and on (instance) (max by (instance) (memgraph_replication_role{cluster=~\"$cluster\",instance=~\"$instance\"}) == 1))) unless on () (count(memgraph_build_info{cluster=~\"$cluster\",instance=~\"$instance\"}) == count(memgraph_build_info{cluster=~\"$cluster\"})))",
+          "legendFormat": "committing {{instance}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "showPoints": "never"
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(.* )?none( .*)?$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e6e6e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 24
+      },
+      "id": 8,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Query mix",
+      "description": "Queries started per second, by type, including ones that later fail or time out. Counted when a query is prepared, so queries that fail to parse or plan are left out.",
+      "targets": [
+        {
+          "expr": "sum(rate(memgraph_read_queries_total{database=~\"$database\",database!=\"\",cluster=~\"$cluster\",instance=~\"$instance\"}[$__rate_interval]))",
+          "legendFormat": "read"
+        },
+        {
+          "expr": "sum(rate(memgraph_write_queries_total{database=~\"$database\",database!=\"\",cluster=~\"$cluster\",instance=~\"$instance\"}[$__rate_interval]))",
+          "legendFormat": "write"
+        },
+        {
+          "expr": "sum(rate(memgraph_read_write_queries_total{database=~\"$database\",database!=\"\",cluster=~\"$cluster\",instance=~\"$instance\"}[$__rate_interval]))",
+          "legendFormat": "read-write"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "showPoints": "never"
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(.* )?none( .*)?$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e6e6e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 32
+      },
+      "id": 9,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Workers",
+      "description": "Workers busy and queries queued for a worker, per instance; the dashed line is the pool size. A queue that stays above 0 means the pool is too small for the load. All databases: the database picker does not apply.",
+      "targets": [
+        {
+          "expr": "sum by (instance) (memgraph_workers_busy{cluster=~\"$cluster\",instance=~\"$instance\"}) and on (instance) (max by (instance) (memgraph_replication_role{cluster=~\"$cluster\",instance=~\"$instance\"}) == 1)",
+          "legendFormat": "busy {{instance}}"
+        },
+        {
+          "expr": "sum by (instance) (memgraph_worker_queue_length{cluster=~\"$cluster\",instance=~\"$instance\"}) and on (instance) (max by (instance) (memgraph_replication_role{cluster=~\"$cluster\",instance=~\"$instance\"}) == 1)",
+          "legendFormat": "queued {{instance}}"
+        },
+        {
+          "expr": "max(memgraph_workers{cluster=~\"$cluster\",instance=~\"$instance\"} and on (instance) (max by (instance) (memgraph_replication_role{cluster=~\"$cluster\",instance=~\"$instance\"}) == 1))",
+          "legendFormat": "pool size"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "showPoints": "never"
+          },
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "pool size"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e6e6e"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(.* )?none( .*)?$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e6e6e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 32
+      },
+      "id": 10,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Error ratio",
+      "description": "Share of queries that fail, for any reason. Orange above 1%, red above 5%.",
+      "targets": [
+        {
+          "expr": "sum by (database) (rate(memgraph_query_duration_seconds_count{database=~\"$database\",database!=\"\",outcome!=\"success\",cluster=~\"$cluster\",instance=~\"$instance\"}[$__rate_interval])) / sum by (database) (rate(memgraph_query_duration_seconds_count{database=~\"$database\",database!=\"\",cluster=~\"$cluster\",instance=~\"$instance\"}[$__rate_interval]))",
+          "legendFormat": "{{database}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "thresholdsStyle": {
+              "mode": "area"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "transparent",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.01
+              },
+              {
+                "color": "red",
+                "value": 0.05
+              }
+            ]
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(.* )?none( .*)?$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e6e6e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 40
+      },
+      "id": 11,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Failed queries per minute, by stage",
+      "description": "Rejected before running (parse or planning errors) usually means the application sends bad queries; failed while running covers errors such as constraint violations, and queries the database stopped (see Aborted queries).",
+      "targets": [
+        {
+          "expr": "(sum(rate(memgraph_failed_queries_total{database=~\"$database\",database!=\"\",cluster=~\"$cluster\",instance=~\"$instance\"}[$__rate_interval])) - sum(rate(memgraph_failed_pulls_total{database=~\"$database\",database!=\"\",cluster=~\"$cluster\",instance=~\"$instance\"}[$__rate_interval])) + sum(rate(memgraph_failed_prepares_total{database=~\"$database\",database!=\"\",cluster=~\"$cluster\",instance=~\"$instance\"}[$__rate_interval]))) * 60",
+          "legendFormat": "rejected before running"
+        },
+        {
+          "expr": "sum(rate(memgraph_failed_pulls_total{database=~\"$database\",database!=\"\",cluster=~\"$cluster\",instance=~\"$instance\"}[$__rate_interval])) * 60",
+          "legendFormat": "failed while running"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "axisSoftMax": 1
+          },
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "rejected before running"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "yellow"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "failed while running"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(.* )?none( .*)?$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e6e6e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 40
+      },
+      "id": 12,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Aborted queries per minute",
+      "description": "Queries per minute stopped by the system: timeout, memory limit, TERMINATE TRANSACTIONS, or shutdown.",
+      "targets": [
+        {
+          "expr": "(sum by (reason) (rate(memgraph_aborted_queries_total{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"}[$__rate_interval])) * 60 > 0) or (label_replace(0 * count(memgraph_aborted_queries_total{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"}), \"reason\", \"none\", \"\", \"\") unless on () (sum by (reason) (rate(memgraph_aborted_queries_total{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"}[$__rate_interval])) * 60 > 0))",
+          "legendFormat": "{{reason}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "axisSoftMax": 1
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "timeout"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "memory_limit"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "terminated"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "shutdown"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(.* )?none( .*)?$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e6e6e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 48
+      },
+      "id": 13,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Write conflicts per minute",
+      "description": "Transactions per minute rolled back because another transaction changed the same data. A retry usually succeeds. Conflicts inside query procedures are not counted.",
+      "targets": [
+        {
+          "expr": "sum by (database) (rate(memgraph_write_write_conflicts_total{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"}[$__rate_interval])) * 60",
+          "legendFormat": "{{database}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "axisSoftMax": 1
+          },
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(.* )?none( .*)?$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e6e6e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 48
+      },
+      "id": 14,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Full scans against indexed scans",
+      "description": "Many full scans hint at a missing index.",
+      "targets": [
+        {
+          "expr": "sum(rate(memgraph_scan_all_operator_total{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"}[$__rate_interval]))",
+          "legendFormat": "full scans"
+        },
+        {
+          "expr": "sum(rate(label_replace({database=~\"$database\",__name__=~\"memgraph_scan_all_by_.*_operator_total\",cluster=~\"$cluster\",instance=~\"$instance\"}, \"op\", \"$1\", \"__name__\", \"(.*)\")[$__rate_interval:$__interval]))",
+          "legendFormat": "indexed scans"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "showPoints": "never"
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "full scans"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "indexed scans"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(.* )?none( .*)?$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e6e6e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "gridPos": {
+        "w": 24,
+        "h": 8,
+        "x": 0,
+        "y": 56
+      },
+      "id": 15,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    }
+  ]
+}

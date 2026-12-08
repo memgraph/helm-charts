@@ -1,0 +1,731 @@
+{
+  "uid": "memgraph-4-memory",
+  "title": "Memgraph memory and storage",
+  "tags": [
+    "memgraph"
+  ],
+  "schemaVersion": 39,
+  "refresh": "10s",
+  "links": [
+    {
+      "type": "dashboards",
+      "tags": [
+        "memgraph"
+      ],
+      "asDropdown": true,
+      "title": "Memgraph dashboards",
+      "includeVars": true,
+      "keepTime": true
+    }
+  ],
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "type": "datasource",
+        "query": "prometheus"
+      },
+      {
+        "name": "cluster",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "query": "label_values(memgraph_build_info, cluster)",
+        "refresh": 2,
+        "description": "The cluster label your scrape config sets; empty if it sets none."
+      },
+      {
+        "name": "instance",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "query": "label_values(memgraph_memory_res_bytes{cluster=~\"$cluster\"}, instance)",
+        "includeAll": true,
+        "multi": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "refresh": 2
+      },
+      {
+        "name": "database",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "query": "label_values(memgraph_vertex_count{cluster=~\"$cluster\"}, database)",
+        "includeAll": true,
+        "multi": true,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "refresh": 2
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Resident memory",
+      "description": "Each data instance's memory as the operating system sees it: what a container limit or the OOM killer acts on.",
+      "targets": [
+        {
+          "expr": "memgraph_memory_res_bytes{cluster=~\"$cluster\",instance=~\"$instance\"} and on (instance) (max by (instance) (memgraph_replication_role{cluster=~\"$cluster\",instance=~\"$instance\"}) == 1)",
+          "legendFormat": "{{instance}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "showPoints": "never"
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(.* )?none( .*)?$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e6e6e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Memory used",
+      "description": "Tracked memory as a share of the memory limit, per data instance. Allocations beyond the limit are refused and the query aborts (Aborted queries: memory_limit). All databases: the database picker does not apply.",
+      "targets": [
+        {
+          "expr": "memgraph_memory_tracked_bytes{cluster=~\"$cluster\",instance=~\"$instance\"} / (memgraph_memory_limit_bytes{cluster=~\"$cluster\",instance=~\"$instance\"} > 0) and on (instance) (max by (instance) (memgraph_replication_role{cluster=~\"$cluster\",instance=~\"$instance\"}) == 1)",
+          "legendFormat": "{{instance}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "thresholdsStyle": {
+              "mode": "area"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.8
+              },
+              {
+                "color": "red",
+                "value": 0.9
+              }
+            ]
+          },
+          "max": 1.05,
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(.* )?none( .*)?$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e6e6e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 0
+      },
+      "id": 2,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Memory per database",
+      "description": "Memory held by each database's graph data and indexes, and by vector indexes when used.",
+      "targets": [
+        {
+          "expr": "(max by (database) (memgraph_db_storage_memory_tracked_bytes{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"} and on (instance) (memgraph_replication_role{role=\"main\",cluster=~\"$cluster\",instance=~\"$instance\"} == 1)) and on () (count(memgraph_build_info{cluster=~\"$cluster\",instance=~\"$instance\"}) == count(memgraph_build_info{cluster=~\"$cluster\"}))) or (max by (database, instance) (memgraph_db_storage_memory_tracked_bytes{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"} and on (instance) (max by (instance) (memgraph_replication_role{cluster=~\"$cluster\",instance=~\"$instance\"}) == 1)) unless on () (count(memgraph_build_info{cluster=~\"$cluster\",instance=~\"$instance\"}) == count(memgraph_build_info{cluster=~\"$cluster\"})))",
+          "legendFormat": "{{database}} storage {{instance}}"
+        },
+        {
+          "expr": "(max by (database) (memgraph_db_embedding_memory_tracked_bytes{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"} > 0 and on (instance) (memgraph_replication_role{role=\"main\",cluster=~\"$cluster\",instance=~\"$instance\"} == 1)) and on () (count(memgraph_build_info{cluster=~\"$cluster\",instance=~\"$instance\"}) == count(memgraph_build_info{cluster=~\"$cluster\"}))) or (max by (database, instance) (memgraph_db_embedding_memory_tracked_bytes{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"} > 0 and on (instance) (max by (instance) (memgraph_replication_role{cluster=~\"$cluster\",instance=~\"$instance\"}) == 1)) unless on () (count(memgraph_build_info{cluster=~\"$cluster\",instance=~\"$instance\"}) == count(memgraph_build_info{cluster=~\"$cluster\"})))",
+          "legendFormat": "{{database}} embedding {{instance}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "showPoints": "never"
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(.* )?none( .*)?$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e6e6e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 8
+      },
+      "id": 3,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Disk usage",
+      "description": "Size of the snapshots and WAL files on each instance's disk.",
+      "targets": [
+        {
+          "expr": "sum by (instance) (memgraph_disk_usage_bytes{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"}) and on (instance) (max by (instance) (memgraph_replication_role{cluster=~\"$cluster\",instance=~\"$instance\"}) == 1)",
+          "legendFormat": "{{instance}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "showPoints": "never"
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(.* )?none( .*)?$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e6e6e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 8
+      },
+      "id": 4,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Vertices and edges",
+      "description": "Graph size per database, with its trend: on the main when the instance picker is on All, otherwise on each selected instance. Each tile has its own scale.",
+      "targets": [
+        {
+          "expr": "(max by (database) (memgraph_vertex_count{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"} and on (instance) (memgraph_replication_role{role=\"main\",cluster=~\"$cluster\",instance=~\"$instance\"} == 1)) and on () (count(memgraph_build_info{cluster=~\"$cluster\",instance=~\"$instance\"}) == count(memgraph_build_info{cluster=~\"$cluster\"}))) or (max by (database, instance) (memgraph_vertex_count{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"} and on (instance) (max by (instance) (memgraph_replication_role{cluster=~\"$cluster\",instance=~\"$instance\"}) == 1)) unless on () (count(memgraph_build_info{cluster=~\"$cluster\",instance=~\"$instance\"}) == count(memgraph_build_info{cluster=~\"$cluster\"})))",
+          "legendFormat": "{{database}} vertices {{instance}}"
+        },
+        {
+          "expr": "(max by (database) (memgraph_edge_count{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"} and on (instance) (memgraph_replication_role{role=\"main\",cluster=~\"$cluster\",instance=~\"$instance\"} == 1)) and on () (count(memgraph_build_info{cluster=~\"$cluster\",instance=~\"$instance\"}) == count(memgraph_build_info{cluster=~\"$cluster\"}))) or (max by (database, instance) (memgraph_edge_count{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"} and on (instance) (max by (instance) (memgraph_replication_role{cluster=~\"$cluster\",instance=~\"$instance\"}) == 1)) unless on () (count(memgraph_build_info{cluster=~\"$cluster\",instance=~\"$instance\"}) == count(memgraph_build_info{cluster=~\"$cluster\"})))",
+          "legendFormat": "{{database}} edges {{instance}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "fieldMinMax": true
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "area",
+        "colorMode": "background",
+        "textMode": "value_and_name",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 16
+      },
+      "id": 5,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Unreleased deltas",
+      "description": "Old versions of changed data still held in memory. Normal churn shows as spikes that fall back. A steady climb means an open transaction is blocking garbage collection; Longest transaction on the query performance dashboard shows which instance and for how long.",
+      "targets": [
+        {
+          "expr": "sum by (instance) (memgraph_unreleased_delta_objects{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"}) and on (instance) (max by (instance) (memgraph_replication_role{cluster=~\"$cluster\",instance=~\"$instance\"}) == 1)",
+          "legendFormat": "{{instance}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "showPoints": "never"
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(.* )?none( .*)?$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e6e6e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 16
+      },
+      "id": 6,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "GC run duration",
+      "description": "How long garbage-collection runs take on each instance; normally well under the GC interval (--storage-gc-cycle-sec, default 30 s). The dashed line is a run still in progress.",
+      "targets": [
+        {
+          "expr": "max by (instance) (sum by (instance, database) (rate(memgraph_gc_latency_seconds_sum{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"}[$__rate_interval])) / sum by (instance, database) (rate(memgraph_gc_latency_seconds_count{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"}[$__rate_interval]))) and on (instance) (max by (instance) (memgraph_replication_role{cluster=~\"$cluster\",instance=~\"$instance\"}) == 1)",
+          "legendFormat": "{{instance}}"
+        },
+        {
+          "expr": "max by (instance) (memgraph_gc_running_seconds{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"}) > 0 and on (instance) (max by (instance) (memgraph_replication_role{cluster=~\"$cluster\",instance=~\"$instance\"}) == 1)",
+          "legendFormat": "running {{instance}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "showPoints": "never"
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^running .*"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(.* )?none( .*)?$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e6e6e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 0,
+        "y": 24
+      },
+      "id": 7,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Snapshot duration",
+      "description": "How long snapshots take on each instance; the dashed line is one still running, stuck if it keeps climbing. A running snapshot competes with queries for CPU.",
+      "targets": [
+        {
+          "expr": "max by (instance) (sum by (instance, database) (rate(memgraph_snapshot_creation_latency_seconds_sum{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"}[$__rate_interval])) / sum by (instance, database) (rate(memgraph_snapshot_creation_latency_seconds_count{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"}[$__rate_interval]))) and on (instance) (max by (instance) (memgraph_replication_role{cluster=~\"$cluster\",instance=~\"$instance\"}) == 1)",
+          "legendFormat": "{{instance}}"
+        },
+        {
+          "expr": "max by (instance) (memgraph_snapshot_running_seconds{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"}) > 0 and on (instance) (max by (instance) (memgraph_replication_role{cluster=~\"$cluster\",instance=~\"$instance\"}) == 1)",
+          "legendFormat": "running {{instance}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 10,
+            "showPoints": "never"
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^running .*"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    10
+                  ]
+                }
+              },
+              {
+                "id": "custom.drawStyle",
+                "value": "line"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(.* )?none( .*)?$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e6e6e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "gridPos": {
+        "w": 12,
+        "h": 8,
+        "x": 12,
+        "y": 24
+      },
+      "id": 8,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Snapshot failures",
+      "description": "Failed snapshots per instance, by reason (no_space, write_error). Normally none.",
+      "targets": [
+        {
+          "expr": "(sum by (instance, reason) (clamp_min(last_over_time(memgraph_snapshot_failures_total{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"}[$__interval]) - memgraph_snapshot_failures_total{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"} offset $__interval, 0)) > 0) or (label_replace(0 * count(memgraph_snapshot_failures_total{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"}), \"reason\", \"none\", \"\", \"\") unless on () (sum by (instance, reason) (clamp_min(last_over_time(memgraph_snapshot_failures_total{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"}[$__interval]) - memgraph_snapshot_failures_total{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"} offset $__interval, 0)) > 0))",
+          "legendFormat": "{{instance}} {{reason}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "axisSoftMax": 1
+          },
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(.* )?none( .*)?$"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6e6e6e"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "interval": "1m",
+      "gridPos": {
+        "w": 24,
+        "h": 8,
+        "x": 0,
+        "y": 32
+      },
+      "id": 9,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "bargauge",
+      "title": "Snapshot load time at last startup",
+      "description": "How long each instance's last startup spent loading snapshots: roughly how long a restart keeps it unavailable.",
+      "targets": [
+        {
+          "expr": "sum by (instance) (memgraph_snapshot_recovery_latency_seconds_sum{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"} / (memgraph_snapshot_recovery_latency_seconds_count{database=~\"$database\",cluster=~\"$cluster\",instance=~\"$instance\"} > 0)) and on (instance) (max by (instance) (memgraph_replication_role{cluster=~\"$cluster\",instance=~\"$instance\"}) == 1)",
+          "legendFormat": "{{instance}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "top",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "text": {
+          "titleSize": 14,
+          "valueSize": 16
+        }
+      },
+      "gridPos": {
+        "w": 24,
+        "h": 7,
+        "x": 0,
+        "y": 40
+      },
+      "id": 10,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    }
+  ]
+}
