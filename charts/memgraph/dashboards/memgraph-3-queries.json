@@ -471,7 +471,7 @@
     {
       "type": "timeseries",
       "title": "Latency",
-      "description": "Server time per query, from parsing to the last result or commit: p50, p95, p99. The dashed line is running the plan alone; the gap is parsing, planning, waiting, and committing. Orange and red lines at 1 s and 5 s, as on the overview.",
+      "description": "Server time per query, from parsing to the last result or commit: p50, p95, p99. The dashed line is running the plan alone; the gap is parsing, planning, waiting, and committing. Orange and red lines at 1 s and 5 s, as on the executive summary.",
       "targets": [
         {
           "expr": "histogram_quantile(0.5, sum by (le) (rate(memgraph_query_duration_seconds_bucket{database=~\"$database\",database!=\"\",cluster=~\"$cluster\",instance=~\"$instance\"}[$__rate_interval]) ))",

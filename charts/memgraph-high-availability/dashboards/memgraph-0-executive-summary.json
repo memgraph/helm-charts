@@ -1,6 +1,6 @@
 {
-  "uid": "memgraph-0-overview-standalone",
-  "title": "Memgraph standalone overview",
+  "uid": "memgraph-0-executive-summary",
+  "title": "Memgraph executive summary",
   "tags": [
     "memgraph"
   ],
@@ -49,7 +49,7 @@
       "description": "Memgraph instances that don't answer scrapes, or, in Kubernetes, Memgraph pods missing from their StatefulSet, whichever is larger.",
       "targets": [
         {
-          "expr": "max(label_replace(count((up{cluster=~\"$cluster\"} == 0) and on (cluster, instance) max by (cluster, instance) (max_over_time(memgraph_build_info{cluster=~\"$cluster\"}[7d]))) or 0 * count(max_over_time(memgraph_build_info{cluster=~\"$cluster\"}[7d])), \"signal\", \"scrape\", \"\", \"\") or label_replace(sum((max by (namespace, statefulset) (kube_statefulset_replicas) - max by (namespace, statefulset) (kube_statefulset_status_replicas_ready)) * on (namespace, statefulset) group_left () max by (namespace, statefulset) (label_replace(max_over_time(memgraph_build_info{cluster=~\"$cluster\"}[7d]), \"statefulset\", \"$1\", \"instance\", \"(.*)-[0-9]+\"))) or 0 * count(max_over_time(memgraph_build_info{cluster=~\"$cluster\"}[7d])), \"signal\", \"pods\", \"\", \"\"))",
+          "expr": "max(label_replace(count((up{cluster=~\"$cluster\"} == 0) and on (cluster, instance) max by (cluster, instance) (max_over_time(memgraph_build_info{cluster=~\"$cluster\"}[7d]))) or 0 * count(max_over_time(memgraph_build_info{cluster=~\"$cluster\"}[7d])), \"signal\", \"scrape\", \"\", \"\") or label_replace(sum((max by (namespace, statefulset) (kube_statefulset_replicas{statefulset=~\"memgraph-(data|coordinator)-[0-9]+\"}) - max by (namespace, statefulset) (kube_statefulset_status_replicas_ready{statefulset=~\"memgraph-(data|coordinator)-[0-9]+\"})) * on (namespace) group_left () max by (namespace) (max_over_time(memgraph_build_info{cluster=~\"$cluster\"}[7d]))) or 0 * count(max_over_time(memgraph_build_info{cluster=~\"$cluster\"}[7d])), \"signal\", \"pods\", \"\", \"\"))",
           "legendFormat": "",
           "instant": true,
           "range": false
@@ -70,7 +70,13 @@
                 "value": 1
               }
             ]
-          }
+          },
+          "links": [
+            {
+              "title": "Open topology and failover",
+              "url": "/d/memgraph-1-topology?${__url_time_range}&${datasource:queryparam}&${cluster:queryparam}"
+            }
+          ]
         },
         "overrides": []
       },
@@ -85,12 +91,248 @@
         }
       },
       "gridPos": {
-        "w": 4,
+        "w": 3,
         "h": 4,
         "x": 0,
         "y": 0
       },
       "id": 1,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Writeable mains",
+      "description": "How many instances accept writes. 1 is healthy; 0 means nothing accepts writes, 2 or more is split brain.",
+      "targets": [
+        {
+          "expr": "count(memgraph_accepts_writes{cluster=~\"$cluster\"} == 1) or 0 * count(max_over_time(memgraph_build_info{cluster=~\"$cluster\"}[7d]))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "transparent"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "0",
+                  "color": "red",
+                  "index": 0
+                },
+                "1": {
+                  "text": "1",
+                  "color": "green",
+                  "index": 1
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 2.0,
+                "to": null,
+                "result": {
+                  "text": "2+",
+                  "color": "red"
+                }
+              }
+            }
+          ],
+          "links": [
+            {
+              "title": "Open topology and failover",
+              "url": "/d/memgraph-1-topology?${__url_time_range}&${datasource:queryparam}&${cluster:queryparam}"
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "background",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "gridPos": {
+        "w": 3,
+        "h": 4,
+        "x": 3,
+        "y": 0
+      },
+      "id": 2,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Raft leader",
+      "description": "Red when any coordinator has no Raft leader: one coordinator cut off, or the majority lost, when no failover can happen (Has leader shows which). Also red when every coordinator is down. Not HA when there are no coordinators.",
+      "targets": [
+        {
+          "expr": "min(memgraph_raft_has_leader{cluster=~\"$cluster\"}) or 0 * count(max_over_time(memgraph_raft_has_leader{cluster=~\"$cluster\"}[7d]))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "transparent"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "Leader",
+                  "color": "green",
+                  "index": 0
+                },
+                "0": {
+                  "text": "No leader",
+                  "color": "red",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "noValue": "Not HA",
+          "links": [
+            {
+              "title": "Open topology and failover",
+              "url": "/d/memgraph-1-topology?${__url_time_range}&${datasource:queryparam}&${cluster:queryparam}"
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "background",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "gridPos": {
+        "w": 3,
+        "h": 4,
+        "x": 6,
+        "y": 0
+      },
+      "id": 3,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Replicas behind",
+      "description": "SYNC and STRICT_SYNC replicas that are not caught up, and any diverged replica (red). ASYNC replicas catch up in rounds, so only divergence counts for them.",
+      "targets": [
+        {
+          "expr": "count(max by (mg_instance) (memgraph_replica_state{state=~\"invalid|recovery\",mode!=\"async\",cluster=~\"$cluster\"}) == 1) or 0 * count(memgraph_build_info{cluster=~\"$cluster\"})",
+          "legendFormat": "behind",
+          "instant": true,
+          "range": false
+        },
+        {
+          "expr": "count(max by (mg_instance) (memgraph_replica_state{state=\"diverged\",cluster=~\"$cluster\"}) == 1) or 0 * count(memgraph_build_info{cluster=~\"$cluster\"})",
+          "legendFormat": "diverged",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              }
+            ]
+          },
+          "links": [
+            {
+              "title": "Open replication health",
+              "url": "/d/memgraph-2-replication?${__url_time_range}&${datasource:queryparam}&${cluster:queryparam}"
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "diverged"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "graphMode": "none",
+        "colorMode": "background",
+        "textMode": "value_and_name",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      },
+      "gridPos": {
+        "w": 3,
+        "h": 4,
+        "x": 9,
+        "y": 0
+      },
+      "id": 4,
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -210,12 +452,12 @@
         }
       },
       "gridPos": {
-        "w": 4,
+        "w": 3,
         "h": 4,
-        "x": 4,
+        "x": 12,
         "y": 0
       },
-      "id": 2,
+      "id": 5,
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -273,12 +515,12 @@
         }
       },
       "gridPos": {
-        "w": 4,
+        "w": 3,
         "h": 4,
-        "x": 8,
+        "x": 15,
         "y": 0
       },
-      "id": 3,
+      "id": 6,
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -336,12 +578,12 @@
         }
       },
       "gridPos": {
-        "w": 4,
+        "w": 3,
         "h": 4,
-        "x": 12,
+        "x": 18,
         "y": 0
       },
-      "id": 4,
+      "id": 7,
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -350,7 +592,7 @@
     {
       "type": "stat",
       "title": "Version",
-      "description": "The Memgraph version the instance runs.",
+      "description": "The Memgraph version the instances run. Two versions mean a rolling upgrade is in progress or stuck.",
       "targets": [
         {
           "expr": "count by (version) (memgraph_build_info{cluster=~\"$cluster\"})",
@@ -365,7 +607,13 @@
           "color": {
             "mode": "fixed",
             "fixedColor": "blue"
-          }
+          },
+          "links": [
+            {
+              "title": "Open topology and failover",
+              "url": "/d/memgraph-1-topology?${__url_time_range}&${datasource:queryparam}&${cluster:queryparam}"
+            }
+          ]
         },
         "overrides": []
       },
@@ -380,12 +628,12 @@
         }
       },
       "gridPos": {
-        "w": 4,
+        "w": 3,
         "h": 4,
-        "x": 16,
+        "x": 21,
         "y": 0
       },
-      "id": 5,
+      "id": 8,
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -461,12 +709,12 @@
         }
       },
       "gridPos": {
-        "w": 4,
-        "h": 4,
-        "x": 20,
-        "y": 0
+        "w": 3,
+        "h": 5,
+        "x": 0,
+        "y": 4
       },
-      "id": 6,
+      "id": 9,
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -475,7 +723,7 @@
     {
       "type": "bargauge",
       "title": "Memory used",
-      "description": "Memgraph's tracked memory against its memory limit. At 100%, queries that need more memory fail.",
+      "description": "Each data instance's tracked memory against its memory limit. At 100%, queries that need more memory fail.",
       "targets": [
         {
           "expr": "label_replace(memgraph_memory_tracked_bytes{cluster=~\"$cluster\"} / (memgraph_memory_limit_bytes{cluster=~\"$cluster\"} > 0) and on (instance) (max by (instance) (memgraph_replication_role{cluster=~\"$cluster\"}) == 1), \"instance\", \"$1-$2\", \"instance\", \"memgraph-(data|coord)[a-z]*-([0-9]+)-0\")",
@@ -532,12 +780,12 @@
         }
       },
       "gridPos": {
-        "w": 6,
+        "w": 5,
         "h": 5,
-        "x": 0,
+        "x": 3,
         "y": 4
       },
-      "id": 7,
+      "id": 10,
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -546,7 +794,7 @@
     {
       "type": "bargauge",
       "title": "CPU",
-      "description": "CPU cores used by Memgraph's pod. Kubernetes only.",
+      "description": "CPU cores used by each data instance's pod. Coordinators are left out; the queries dashboard shows every pod. Kubernetes only.",
       "targets": [
         {
           "expr": "label_replace(sum by (namespace, pod) (rate(container_cpu_usage_seconds_total{container!=\"\"}[2m])) * on (namespace, pod) group_left () max by (namespace, pod) (memgraph_replication_role{cluster=~\"$cluster\"} == 1), \"pod\", \"$1-$2\", \"pod\", \"memgraph-(data|coord)[a-z]*-([0-9]+)-0\")",
@@ -591,12 +839,12 @@
         }
       },
       "gridPos": {
-        "w": 6,
+        "w": 4,
         "h": 5,
-        "x": 6,
+        "x": 8,
         "y": 4
       },
-      "id": 8,
+      "id": 11,
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -644,7 +892,7 @@
         "x": 12,
         "y": 4
       },
-      "id": 9,
+      "id": 12,
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -705,7 +953,7 @@
         "x": 16,
         "y": 4
       },
-      "id": 10,
+      "id": 13,
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -766,7 +1014,7 @@
         "x": 20,
         "y": 4
       },
-      "id": 11,
+      "id": 14,
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"

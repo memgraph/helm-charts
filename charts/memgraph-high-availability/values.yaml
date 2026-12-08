@@ -353,7 +353,7 @@ prometheus:
     tlsConfig: {}
   # Provision Grafana dashboards as ConfigMaps for a Grafana sidecar (such as
   # kube-prometheus-stack's) to load: the "Memgraph OpenMetrics" dashboard and, with
-  # scrapeMemgraphDirectly=true, the Memgraph overview, topology, replication,
+  # scrapeMemgraphDirectly=true, the Memgraph executive summary, topology, replication,
   # queries, and memory dashboards, which need Memgraph 3.15 or later. They use a
   # datasource template variable, so they bind to Grafana's default Prometheus.
   grafanaDashboard:

@@ -150,7 +150,7 @@ Both charts bundle dashboards under `charts/<chart>/dashboards/`, each shipped a
 | Dashboard | Enable with | Shows |
 | --- | --- | --- |
 | **Memgraph OpenMetrics** ([standalone](./charts/memgraph/dashboards/memgraph_openmetrics.json), [HA](./charts/memgraph-high-availability/dashboards/memgraph_openmetrics.json)) | `prometheus.grafanaDashboard.enabled=true` | Memgraph metrics from the OpenMetrics endpoint (`scrapeMemgraphDirectly=true`) |
-| **Memgraph overview, topology, replication, queries, and memory** ([standalone](./charts/memgraph/dashboards/), [HA](./charts/memgraph-high-availability/dashboards/)) | `prometheus.grafanaDashboard.enabled=true` with `scrapeMemgraphDirectly=true` | Instance health, failover, replication, query performance, and memory. The standalone chart ships the overview, queries, and memory dashboards. Needs Memgraph 3.15 or later |
+| **Memgraph executive summary, topology, replication, queries, and memory** ([standalone](./charts/memgraph/dashboards/), [HA](./charts/memgraph-high-availability/dashboards/)) | `prometheus.grafanaDashboard.enabled=true` with `scrapeMemgraphDirectly=true` | Instance health, failover, replication, query performance, and memory. The standalone chart ships the overview, queries, and memory dashboards. Needs Memgraph 3.15 or later |
 | **Memgraph Logs** ([standalone](./charts/memgraph/dashboards/memgraph_victorialogs.json), [HA](./charts/memgraph-high-availability/dashboards/memgraph_victorialogs.json)) | `vectorRemote.grafanaDashboard.enabled=true` | Memgraph logs shipped by `vectorRemote`, queried from VictoriaLogs |
 
 ```yaml
