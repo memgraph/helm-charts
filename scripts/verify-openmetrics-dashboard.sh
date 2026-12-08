@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+source "$(dirname "$0")/lib.sh"
+
 # Asserts that the "Memgraph OpenMetrics" dashboard is the same in both charts
 # and that every query in it parses as PromQL, so Prometheus accepts it as well
 # as VictoriaMetrics. promtool checks each query as a recording rule, with the
@@ -8,8 +10,6 @@ set -euo pipefail
 
 STANDALONE="charts/memgraph/dashboards/memgraph_openmetrics.json"
 HA="charts/memgraph-high-availability/dashboards/memgraph_openmetrics.json"
-
-failures=0
 
 if cmp -s "$STANDALONE" "$HA"; then
   echo "ok       both charts ship the same dashboard"
@@ -44,8 +44,4 @@ else
   failures=$((failures + 1))
 fi
 
-if ((failures > 0)); then
-  echo "${failures} check(s) failed" >&2
-  exit 1
-fi
-echo "All OpenMetrics dashboard assertions passed."
+finish "All OpenMetrics dashboard assertions passed."
