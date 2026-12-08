@@ -5,7 +5,7 @@ Make sure your are connecting to the correct ip address of your instance. For de
 
 Important notes
 - always fix the Memgraph image tag to a specific version. Setting the image tag to "latest" can trigger automatic upgrades on pod restarts in some cases combined with respective pullPolicy of the image.
-- check the requested and maximum limits of memory. Setting Memgraph's flag --memory-limit to an amount that is less to the maximum amount your pod has been given can trigger pod restarts because of preemptive eviction
+- when resources.limits.memory is set, the chart sets Memgraph's --memory-limit to 90% of it. If you set --memory-limit yourself, keep it below the container memory limit, or the kernel kills the container before Memgraph can refuse a query.
 
 If you are connecting via mgconsole, you can use the following command:
 

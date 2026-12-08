@@ -505,9 +505,11 @@ commonArgs:
       log_file: "/var/log/memgraph/memgraph.log" # If empty, log file won't be created
       log_retention_days: 35
 
-# If setting the --memory-limit flag under data instances, check that the amount of resources that a pod has been given is more than the actual memory limit you give to Memgraph
-# Setting the Memgraph's memory limit to more than the available resources can trigger pod eviction and restarts before Memgraph can make a query exception and continue running
-# the pod.
+# When resources.data or resources.coordinators sets limits.memory and an instance's args
+# have no --memory-limit or --memory_limit, the chart adds --memory-limit at 90% of the container limit, so
+# Memgraph refuses queries before the kernel kills the container. If you set
+# --memory-limit yourself, keep it below the container limit. The chart's flag overrides
+# a memory_limit set in a config file, so set it in the args instead.
 #
 # Each data instance's `id` must be a unique, non-negative integer (given as a string,
 # e.g. "0", "1", "2"). The cluster-setup Job derives the registered instance name from
