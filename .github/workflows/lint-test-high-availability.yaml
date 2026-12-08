@@ -6,6 +6,7 @@ on:
       - "charts/memgraph-high-availability/**"
       - "scripts/verify-metrics-format.sh"
       - "scripts/verify-instance-label.sh"
+      - "scripts/lib.sh"
       - ".github/workflows/lint-test-high-availability.yaml"
 
 jobs:

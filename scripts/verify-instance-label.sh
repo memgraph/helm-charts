@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+source "$(dirname "$0")/lib.sh"
+
 # Asserts that every direct scrape of Memgraph labels its series with
 # instance=<pod name> and cluster=<deployment>, so series from different
 # deployments do not mix. Without them, instance is the scraped address.
@@ -11,27 +13,10 @@ DIRECT=(--set scrapeMemgraphDirectly=true)
 SERVICE_MONITOR=(--set prometheus.serviceMonitor.enabled=true)
 VMAGENT=(--set vmagentRemote.enabled=true --set vmagentRemote.remoteWrite.url=http://vm:8428/api/v1/write)
 
-failures=0
-
 render() {
   local chart="$1"
   shift
   helm template test "$chart" "${DIRECT[@]}" "$@"
-}
-
-count() {
-  local pattern="$1" rendered="$2"
-  grep -c -E -- "$pattern" <<<"$rendered" || true
-}
-
-check() {
-  local desc="$1" expected="$2" actual="$3"
-  if [[ "$actual" == "$expected" ]]; then
-    echo "ok       ${desc} (${actual})"
-  else
-    echo "NOT OK   ${desc}: expected ${expected}, got ${actual}" >&2
-    failures=$((failures + 1))
-  fi
 }
 
 POD_NAME_RELABEL='sourceLabels: \[__meta_kubernetes_pod_name\]'
@@ -97,8 +82,4 @@ check "HA vmagent sets namespace on every target" 5 \
 check "HA vmagent sets pod to the pod name on every target" 5 \
   "$(count '^[[:space:]]*pod: memgraph-(coordinator-[1-3]|data-[01])-0$' "$rendered")"
 
-if ((failures > 0)); then
-  echo "${failures} check(s) failed" >&2
-  exit 1
-fi
-echo "All instance-label assertions passed."
+finish "All instance-label assertions passed."
