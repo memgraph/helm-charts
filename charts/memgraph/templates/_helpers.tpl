@@ -230,7 +230,7 @@ queries before the kernel kills the container. Empty when the container has no m
 limit or the args already set --memory-limit. Takes a dict with "resources" and "args".
 */}}
 {{- define "memgraph.memoryLimitArg" -}}
-{{- $limit := dig "limits" "memory" "" (.resources | default dict) -}}
+{{- $limit := get ((.resources | default dict).limits | default dict) "memory" -}}
 {{- $userSets := false -}}
 {{- range .args }}{{ if regexMatch "^--?memory[-_]limit(=|$)" (toString .) }}{{ $userSets = true }}{{ end }}{{ end -}}
 {{- if and $limit (not $userSets) -}}

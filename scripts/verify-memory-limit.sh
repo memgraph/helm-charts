@@ -38,10 +38,15 @@ for flag in --memory_limit=1000 -memory-limit=1000 -memory_limit=1000; do
   check "standalone keeps the user's ${flag%%=*}" "" \
     "$(limits "$STANDALONE" --set resources.limits.memory=2Gi --set-json "memgraphConfig=[\"${flag}\"]")"
 done
+check "standalone keeps the user's --memory-limit given as two args" "" \
+  "$(limits "$STANDALONE" --set resources.limits.memory=2Gi --set-json 'memgraphConfig=["--memory-limit","1000"]')"
 check "standalone refuses a quantity it cannot read" "1" \
-  "$(helm template test "$STANDALONE" --set resources.limits.memory=2gb 2>&1 | grep -c 'Cannot read the container memory limit "2gb"' || true)"
+  "$(helm template test "$STANDALONE" --set resources.limits.memory=2gb 2>&1 | grep -c 'Cannot read the container memory limit "2gb"; set --memory-limit in memgraphConfig instead.' || true)"
+check "standalone without resources.limits sets none" "" "$(limits "$STANDALONE" --set resources.limits=null)"
 
 check "HA without container limits sets none" "" "$(limits "$HA")"
+check "HA refuses a quantity it cannot read" "1" \
+  "$(helm template test "$HA" --set resources.data.limits.memory=4gb 2>&1 | grep -c 'Cannot read the container memory limit "4gb" in resources.data; set --memory-limit in the instance.s args instead.' || true)"
 check "HA derives 90% for data and coordinator pods" "2x--memory-limit=3686 3x--memory-limit=921" \
   "$(limits "$HA" --set resources.coordinators.limits.memory=1Gi --set resources.data.limits.memory=4Gi)"
 

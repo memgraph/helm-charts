@@ -260,7 +260,7 @@ spec:
         {{- else if $.Values.prometheus.enabled }}
         - "--metrics-format=JSON"
         {{- end }}
-        {{- with include "memgraph.memoryLimitArg" (dict "resources" $.Values.resources.data "args" $data.args) }}
+        {{- with include "memgraph.memoryLimitArg" (dict "resources" $.Values.resources.data "args" $data.args "path" "resources.data") }}
         {{- . | nindent 8 }}
         {{- end }}
         env:
