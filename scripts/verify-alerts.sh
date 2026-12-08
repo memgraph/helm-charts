@@ -60,11 +60,15 @@ for chart in "$STANDALONE" "$HA"; do
   check "${chart} rules carry the kube-prometheus-stack release label" 1 \
     "$(count '^    release: kube-prometheus-stack$' "$rendered")"
   check "${chart} every memgraph_* selector is scoped to the release" 0 "$(unscoped test "$rendered")"
+  check "${chart} every rule carries the cluster label" "$(count '^ *- alert:' "$rendered")" \
+    "$(count 'labels: \{cluster: "test", severity:' "$rendered")"
   check "${chart} snapshots go stale after 6 hours by default" 1 "$(count '> 6 \* 3600' "$rendered")"
 
   rendered="$(render "$chart" "${ENABLED[@]}" "${DIRECT[@]}" --set prometheus.cluster=prod \
     --set prometheus.prometheusRule.snapshotStaleHours=12)"
   check "${chart} rules follow prometheus.cluster" 0 "$(unscoped prod "$rendered")"
+  check "${chart} every rule's cluster label follows prometheus.cluster" "$(count '^ *- alert:' "$rendered")" \
+    "$(count 'labels: \{cluster: "prod", severity:' "$rendered")"
   check "${chart} snapshots go stale after snapshotStaleHours" 1 "$(count '> 12 \* 3600' "$rendered")"
 
   for zero in 0 '"0"'; do

@@ -56,13 +56,13 @@ tests:
       - eval_time: 10m
         alertname: MemgraphPodsMissing
         exp_alerts:
-          - exp_labels: {severity: warning, namespace: default, statefulset: memgraph-data-0}
-            exp_annotations: {summary: "StatefulSet default/memgraph-data-0 has fewer ready Memgraph pods than it asks for (Kubernetes only)"}
+          - exp_labels: {cluster: test, severity: warning, namespace: default, statefulset: memgraph-data-0}
+            exp_annotations: {summary: "StatefulSet default/memgraph-data-0 has fewer ready Memgraph pods than it asks for"}
       - eval_time: 120m
         alertname: MemgraphPodsMissing
         exp_alerts:
-          - exp_labels: {severity: warning, namespace: default, statefulset: memgraph-data-0}
-            exp_annotations: {summary: "StatefulSet default/memgraph-data-0 has fewer ready Memgraph pods than it asks for (Kubernetes only)"}
+          - exp_labels: {cluster: test, severity: warning, namespace: default, statefulset: memgraph-data-0}
+            exp_annotations: {summary: "StatefulSet default/memgraph-data-0 has fewer ready Memgraph pods than it asks for"}
 
   - interval: 1m
     input_series:
@@ -78,8 +78,8 @@ tests:
       - eval_time: 4m
         alertname: MemgraphRestarted
         exp_alerts:
-          - exp_labels: {severity: warning, namespace: mg, pod: data-0}
-            exp_annotations: {summary: "Memgraph pod data-0 restarted in the last 15 minutes (Kubernetes only)"}
+          - exp_labels: {cluster: test, severity: warning, namespace: mg, pod: data-0}
+            exp_annotations: {summary: "Memgraph pod data-0 restarted in the last 15 minutes"}
       - eval_time: 4m
         alertname: MemgraphOOMKilled
         exp_alerts: []
@@ -96,8 +96,8 @@ tests:
       - eval_time: 4m
         alertname: MemgraphOOMKilled
         exp_alerts:
-          - exp_labels: {severity: critical, namespace: mg, pod: data-0}
-            exp_annotations: {summary: "Memgraph pod data-0 was killed for running out of memory (Kubernetes only)"}
+          - exp_labels: {cluster: test, severity: critical, namespace: mg, pod: data-0}
+            exp_annotations: {summary: "Memgraph pod data-0 was killed for running out of memory"}
       - eval_time: 4m
         alertname: MemgraphRestarted
         exp_alerts: []
@@ -130,13 +130,13 @@ tests:
       - eval_time: 4m
         alertname: MemgraphRestarted
         exp_alerts:
-          - exp_labels: {severity: warning, namespace: mg, pod: sb-0}
-            exp_annotations: {summary: "Memgraph pod sb-0 restarted in the last 15 minutes (Kubernetes only)"}
+          - exp_labels: {cluster: test, severity: warning, namespace: mg, pod: sb-0}
+            exp_annotations: {summary: "Memgraph pod sb-0 restarted in the last 15 minutes"}
       - eval_time: 4m
         alertname: MemgraphOOMKilled
         exp_alerts:
-          - exp_labels: {severity: critical, namespace: mg, pod: data-1}
-            exp_annotations: {summary: "Memgraph pod data-1 was killed for running out of memory (Kubernetes only)"}
+          - exp_labels: {cluster: test, severity: critical, namespace: mg, pod: data-1}
+            exp_annotations: {summary: "Memgraph pod data-1 was killed for running out of memory"}
 
   - interval: 1m
     input_series:

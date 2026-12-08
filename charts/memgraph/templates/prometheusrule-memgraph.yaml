@@ -19,6 +19,7 @@
 {{- $rules = regexReplaceAll "(memgraph_[a-zA-Z0-9_]+)([^a-zA-Z0-9_{])" $rules (printf "${1}{cluster=%q}${2}" $cluster) }}
 {{- $rules = $rules | replace "MEMGRAPH_NAMESPACE" .Release.Namespace | replace "MEMGRAPH_STATEFULSETS" (include "memgraph.fullname" . | regexQuoteMeta) }}
 {{- $rules = replace "> 6 * 3600" (printf "> %v * 3600" $staleHours) $rules }}
+{{- $rules = $rules | replace "labels: {severity:" (printf "labels: {cluster: %q, severity:" $cluster) }}
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:

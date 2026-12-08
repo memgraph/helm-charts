@@ -6,19 +6,20 @@ groups:
         for: 1m
         labels: {severity: warning}
         annotations: {summary: "Prometheus cannot scrape Memgraph at {{ $labels.instance }} in cluster {{ $labels.cluster }}"}
+      # MemgraphPodsMissing, MemgraphRestarted, and MemgraphOOMKilled read kube-state-metrics, so they fire only on Kubernetes.
       - alert: MemgraphPodsMissing
         expr: max by (namespace, statefulset) (kube_statefulset_status_replicas_ready{namespace="MEMGRAPH_NAMESPACE",statefulset=~"MEMGRAPH_STATEFULSETS"}) < max by (namespace, statefulset) (kube_statefulset_replicas{namespace="MEMGRAPH_NAMESPACE",statefulset=~"MEMGRAPH_STATEFULSETS"})
         for: 5m
         labels: {severity: warning}
-        annotations: {summary: "StatefulSet {{ $labels.namespace }}/{{ $labels.statefulset }} has fewer ready Memgraph pods than it asks for (Kubernetes only)"}
+        annotations: {summary: "StatefulSet {{ $labels.namespace }}/{{ $labels.statefulset }} has fewer ready Memgraph pods than it asks for"}
       - alert: MemgraphRestarted
         expr: sum by (namespace, pod) (increase(kube_pod_container_status_restarts_total{container=~"memgraph|memgraph-data|memgraph-coordinator"}[15m])) * on (namespace, pod) group_left () max by (namespace, pod) (max_over_time(memgraph_build_info[1h])) > 0 unless on (namespace, pod) (max by (namespace, pod) (kube_pod_container_status_last_terminated_reason{container=~"memgraph|memgraph-data|memgraph-coordinator",reason="OOMKilled"}) == 1)
         labels: {severity: warning}
-        annotations: {summary: "Memgraph pod {{ $labels.pod }} restarted in the last 15 minutes (Kubernetes only)"}
+        annotations: {summary: "Memgraph pod {{ $labels.pod }} restarted in the last 15 minutes"}
       - alert: MemgraphOOMKilled
         expr: max by (namespace, pod) (kube_pod_container_status_last_terminated_reason{container=~"memgraph|memgraph-data|memgraph-coordinator",reason="OOMKilled"}) * on (namespace, pod) (sum by (namespace, pod) (increase(kube_pod_container_status_restarts_total{container=~"memgraph|memgraph-data|memgraph-coordinator"}[15m])) > 0) * on (namespace, pod) group_left () max by (namespace, pod) (max_over_time(memgraph_build_info[1h])) > 0
         labels: {severity: critical}
-        annotations: {summary: "Memgraph pod {{ $labels.pod }} was killed for running out of memory (Kubernetes only)"}
+        annotations: {summary: "Memgraph pod {{ $labels.pod }} was killed for running out of memory"}
   - name: memgraph-queries
     rules:
       - alert: MemgraphQueryErrorRatioHigh
