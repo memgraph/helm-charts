@@ -150,7 +150,7 @@ Both charts bundle dashboards under `charts/<chart>/dashboards/`, each shipped a
 | Dashboard | Enable with | Shows |
 | --- | --- | --- |
 | **Memgraph OpenMetrics** ([standalone](./charts/memgraph/dashboards/memgraph_openmetrics.json), [HA](./charts/memgraph-high-availability/dashboards/memgraph_openmetrics.json)) | `prometheus.grafanaDashboard.enabled=true` | Memgraph metrics from the OpenMetrics endpoint (`scrapeMemgraphDirectly=true`) |
-| **Memgraph executive summary, topology, replication, queries, and memory** ([standalone](./charts/memgraph/dashboards/), [HA](./charts/memgraph-high-availability/dashboards/)) | `prometheus.grafanaDashboard.enabled=true` with `scrapeMemgraphDirectly=true` | Instance health, failover, replication, query performance, and memory. The standalone chart ships the overview, queries, and memory dashboards. Needs Memgraph 3.15 or later |
+| **Memgraph executive summary, topology, replication, queries, and memory** ([standalone](./charts/memgraph/dashboards/), [HA](./charts/memgraph-high-availability/dashboards/)) | `prometheus.grafanaDashboard.enabled=true` with `scrapeMemgraphDirectly=true` | Instance health, failover, replication, query performance, and memory. The standalone chart ships the executive summary, queries, and memory dashboards. Needs Memgraph 3.15 or later |
 | **Memgraph Logs** ([standalone](./charts/memgraph/dashboards/memgraph_victorialogs.json), [HA](./charts/memgraph-high-availability/dashboards/memgraph_victorialogs.json)) | `vectorRemote.grafanaDashboard.enabled=true` | Memgraph logs shipped by `vectorRemote`, queried from VictoriaLogs |
 
 ```yaml
@@ -167,7 +167,7 @@ vectorRemote:
 
 Each `ConfigMap` must live in a namespace the sidecar watches — set `namespace` to Grafana's namespace (or run the sidecar with `searchNamespace: ALL`). Both default to `prometheus.namespace`, else the release namespace.
 
-If you do not run a Grafana sidecar, import the JSON files above by hand instead. Both use datasource template variables rather than hardcoded datasource UIDs. The OpenMetrics dashboard needs a Prometheus-compatible datasource ("Data source"); the logs dashboard needs a VictoriaLogs datasource ("Logs data source") plus a Prometheus-compatible one ("Metrics data source") that populates its filters.
+If you do not run a Grafana sidecar, import the JSON files above by hand instead. Every dashboard uses datasource template variables rather than hardcoded datasource UIDs. The OpenMetrics dashboard needs a Prometheus-compatible datasource ("Data source"); the logs dashboard needs a VictoriaLogs datasource ("Logs data source") plus a Prometheus-compatible one ("Metrics data source") that populates its filters.
 
 ### Standalone chart example
 ```yaml
