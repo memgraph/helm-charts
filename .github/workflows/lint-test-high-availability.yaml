@@ -49,6 +49,7 @@ jobs:
 
       - name: Verify the Memgraph alert rules
         run: ./scripts/verify-alerts.sh
+
       - name: Verify the derived memory limit
         run: ./scripts/verify-memory-limit.sh
 

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+source "$(dirname "$0")/lib.sh"
+
 # Asserts that each chart passes Memgraph a --memory-limit of 90% of the pod's
 # container memory limit, so Memgraph refuses queries before the kernel kills the
 # container, and that it leaves a --memory-limit the user sets alone.
@@ -8,22 +10,10 @@ set -euo pipefail
 STANDALONE="charts/memgraph"
 HA="charts/memgraph-high-availability"
 
-failures=0
-
 limits() {
   local rendered
   rendered="$(helm template test "$@" 2>/dev/null)" || { echo "render failed"; return; }
   grep -o -- '--memory-limit=[0-9]*' <<<"$rendered" | sort | uniq -c | awk '{printf "%s%sx%s", sep, $1, $2; sep=" "}'
-}
-
-check() {
-  local desc="$1" expected="$2" actual="$3"
-  if [[ "$actual" == "$expected" ]]; then
-    echo "ok       ${desc} (${actual})"
-  else
-    echo "NOT OK   ${desc}: expected '${expected}', got '${actual}'" >&2
-    failures=$((failures + 1))
-  fi
 }
 
 check "standalone without a container limit sets none" "" "$(limits "$STANDALONE")"
@@ -62,8 +52,4 @@ awk '/^coordinators:/ {in_coordinators = 1} in_coordinators && !done && /^    ar
 check "HA keeps a coordinator's --memory-limit given as two args" "2x--memory-limit=3686 2x--memory-limit=921" \
   "$(limits "$HA" -f "$user_limit" --set resources.coordinators.limits.memory=1Gi --set resources.data.limits.memory=4Gi)"
 
-if ((failures > 0)); then
-  echo "${failures} check(s) failed" >&2
-  exit 1
-fi
-echo "All memory-limit assertions passed."
+finish "All memory-limit assertions passed."
