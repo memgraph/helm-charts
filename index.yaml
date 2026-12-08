@@ -1989,6 +1989,28 @@ entries:
     version: 0.1.0
   memgraph-lab:
   - apiVersion: v2
+    appVersion: 3.14.3
+    created: "2026-12-08T15:07:50.64879492Z"
+    description: Memgraph Lab Helm Chart
+    digest: 1e57ac85b4d5b2cd1cf783fd5b4e4e004f446f40f8faedca28263c8724815c13
+    home: https://memgraph.com/
+    icon: https://raw.githubusercontent.com/memgraph/helm-charts/main/img/memgraph-logo.png
+    keywords:
+    - graph
+    - database
+    - cypher
+    - analytics
+    maintainers:
+    - email: tech@memgraph.com
+      name: Memgraph
+    name: memgraph-lab
+    sources:
+    - https://github.com/memgraph/memgraph
+    type: application
+    urls:
+    - https://github.com/memgraph/helm-charts/releases/download/memgraph-lab-1.0.8/memgraph-lab-1.0.8.tgz
+    version: 1.0.8
+  - apiVersion: v2
     appVersion: 3.14.2
     created: "2026-12-08T15:05:01.909809377Z"
     description: Memgraph Lab Helm Chart
@@ -2590,4 +2612,4 @@ entries:
     urls:
     - https://github.com/memgraph/helm-charts/releases/download/memgraph-operator-1.2.0/memgraph-operator-1.2.0.tgz
     version: 1.2.0
-generated: "2026-12-08T15:05:01.910226151Z"
+generated: "2026-12-08T15:07:50.649043984Z"
