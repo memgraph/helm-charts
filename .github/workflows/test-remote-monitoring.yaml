@@ -38,7 +38,8 @@ jobs:
   test-ha-remote-monitoring:
     name: HA remote monitoring
     runs-on: self-hosted
-    if: ${{ inputs.test_ha == true || github.event_name == 'pull_request' }}
+    # Not on PRs from forks: they get no secrets and must not run on our own machines.
+    if: ${{ inputs.test_ha == true || (github.event_name == 'pull_request' && !github.event.pull_request.head.repo.fork) }}
     env:
       CLUSTER_ID: memgraph-ha-remote-CI
       SERVICE_NAME: Memgraph HA
@@ -58,10 +59,19 @@ jobs:
           minikube start --driver=docker
           kubectl get nodes -o wide
 
-      - name: Set Memgraph Enterprise env vars
-        run: |
-          echo "MEMGRAPH_ENTERPRISE_LICENSE=${{ secrets.MEMGRAPH_ENTERPRISE_LICENSE }}" >> "$GITHUB_ENV"
-          echo "MEMGRAPH_ORGANIZATION_NAME=${{ secrets.MEMGRAPH_ORGANIZATION_NAME }}" >> "$GITHUB_ENV"
+      # A short-lived Enterprise licence from the CI license service, reachable over Tailscale.
+      - name: Check out the licence script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: memgraph/memgraph
+          ref: master
+          path: .memgraph
+          sparse-checkout: tools/ci
+      - name: Fetch enterprise license
+        run: .memgraph/tools/ci/fetch-license.sh
+        env:
+          CI_LICENSE_API_ENDPOINT: ${{ secrets.CI_LICENSE_API_ENDPOINT }}
+          CI_LICENSE_API_KEY: ${{ secrets.CI_LICENSE_API_KEY }}
 
       - name: Provision remote monitoring stack (VictoriaMetrics + VictoriaLogs + auth gateway)
         run: |
@@ -151,7 +161,8 @@ jobs:
   test-standalone-remote-monitoring:
     name: Standalone remote monitoring
     runs-on: self-hosted
-    if: ${{ inputs.test_standalone == true || github.event_name == 'pull_request' }}
+    # Not on PRs from forks: they must not run on our own machines.
+    if: ${{ inputs.test_standalone == true || (github.event_name == 'pull_request' && !github.event.pull_request.head.repo.fork) }}
     env:
       CLUSTER_ID: memgraph-standalone-remote-CI
       SERVICE_NAME: Memgraph Standalone

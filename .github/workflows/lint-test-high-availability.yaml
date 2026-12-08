@@ -9,7 +9,9 @@ on:
 
 jobs:
   lint-test:
-    runs-on: ubuntu-latest
+    # PRs from forks get no secrets and must not run on our own machines, so they run on a
+    # GitHub runner, without a licence.
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || fromJSON('["self-hosted", "Linux", "X64", "Ubuntu24.04"]') }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -17,7 +19,7 @@ jobs:
           fetch-depth: 0
 
       - name: Set up Helm
-        uses: azure/setup-helm@9bc31f4ebc9c6b171d7bfbaa5d006ae7abdb4310 # v5.0.1
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
         with:
           version: v3.14.0
 
@@ -63,6 +65,8 @@ jobs:
       - name: Create Minikube cluster (5 nodes)
         if: steps.list-changed.outputs.changed == 'true'
         run: |
+          # Our own runners keep state between jobs: remove any cluster an earlier job left.
+          minikube delete --all || true
           minikube start --nodes=5 --driver=docker
           minikube addons disable storage-provisioner
           minikube addons disable default-storageclass
@@ -70,11 +74,21 @@ jobs:
           minikube addons enable csi-hostpath-driver
           kubectl get nodes -o wide
 
-      - name: Set up Memgraph environment variables
-        if: steps.list-changed.outputs.changed == 'true'
-        run: |
-          echo "MEMGRAPH_ENTERPRISE_LICENSE=${{ secrets.MEMGRAPH_ENTERPRISE_LICENSE }}" >> $GITHUB_ENV
-          echo "MEMGRAPH_ORGANIZATION_NAME=${{ secrets.MEMGRAPH_ORGANIZATION_NAME }}" >> $GITHUB_ENV
+      # A short-lived Enterprise licence from the CI license service, reachable over Tailscale.
+      - name: Check out the licence script
+        if: steps.list-changed.outputs.changed == 'true' && !github.event.pull_request.head.repo.fork
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: memgraph/memgraph
+          ref: master
+          path: .memgraph
+          sparse-checkout: tools/ci
+      - name: Fetch enterprise license
+        if: steps.list-changed.outputs.changed == 'true' && !github.event.pull_request.head.repo.fork
+        run: .memgraph/tools/ci/fetch-license.sh
+        env:
+          CI_LICENSE_API_ENDPOINT: ${{ secrets.CI_LICENSE_API_ENDPOINT }}
+          CI_LICENSE_API_KEY: ${{ secrets.CI_LICENSE_API_KEY }}
 
       - name: Install csi-hostpath-delayed storage class
         if: steps.list-changed.outputs.changed == 'true'
@@ -150,3 +164,7 @@ jobs:
               kubectl logs "$pod"
             done
           done
+
+      - name: Delete Minikube cluster
+        if: always() && steps.list-changed.outputs.changed == 'true'
+        run: minikube delete --all || true
