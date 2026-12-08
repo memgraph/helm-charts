@@ -64,14 +64,14 @@ groups:
         for: 10m
         labels: {severity: warning}
         annotations: {summary: "{{ $labels.database }} on {{ $labels.instance }} has had no snapshot for {{ $value | humanizeDuration }} (cluster {{ $labels.cluster }})"}
-  - name: memgraph-licence
+  - name: memgraph-license
     rules:
-      - alert: MemgraphLicenceExpiringSoon
+      - alert: MemgraphLicenseExpiringSoon
         expr: min by (cluster) (memgraph_license_expiry_timestamp_seconds) - time() < 30 * 86400 >= 7 * 86400
         for: 1h
         labels: {severity: warning}
-        annotations: {summary: "The licence in cluster {{ $labels.cluster }} expires in {{ $value | humanizeDuration }}"}
-      - alert: MemgraphLicenceExpiringCritical
+        annotations: {summary: "The license in cluster {{ $labels.cluster }} expires in {{ $value | humanizeDuration }}"}
+      - alert: MemgraphLicenseExpiringCritical
         expr: min by (cluster) (last_over_time(memgraph_license_expiry_timestamp_seconds[7d])) - time() < 7 * 86400
         labels: {severity: critical}
-        annotations: {summary: "The licence in cluster {{ $labels.cluster }} {{ if lt $value 0.0 }}has expired; enterprise features and metrics have stopped{{ else }}expires in {{ $value | humanizeDuration }}; after that, enterprise features and metrics stop{{ end }}"}
+        annotations: {summary: "The license in cluster {{ $labels.cluster }} {{ if lt $value 0.0 }}has expired; enterprise features and metrics have stopped{{ else }}expires in {{ $value | humanizeDuration }}; after that, enterprise features and metrics stop{{ end }}"}

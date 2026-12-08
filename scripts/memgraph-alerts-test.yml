@@ -5,7 +5,7 @@ rule_files:
   - rules.yml
 evaluation_interval: 1m
 tests:
-  # A target that answers scrapes with an error (a lapsed licence returns 400) keeps
+  # A target that answers scrapes with an error (a lapsed license returns 400) keeps
   # up at 0 for up to 7 days of outage, after its memgraph_* series vanish.
   - interval: 1m
     input_series:
@@ -484,12 +484,12 @@ tests:
         values: '1728000x80'
     alert_rule_test:
       - eval_time: 70m
-        alertname: MemgraphLicenceExpiringSoon
+        alertname: MemgraphLicenseExpiringSoon
         exp_alerts:
           - exp_labels: {severity: warning, cluster: test}
-            exp_annotations: {summary: "The licence in cluster test expires in 19d 22h 50m 0s"}
+            exp_annotations: {summary: "The license in cluster test expires in 19d 22h 50m 0s"}
       - eval_time: 70m
-        alertname: MemgraphLicenceExpiringCritical
+        alertname: MemgraphLicenseExpiringCritical
         exp_alerts: []
 
   - interval: 1m
@@ -498,25 +498,25 @@ tests:
         values: '518400x5'
     alert_rule_test:
       - eval_time: 2m
-        alertname: MemgraphLicenceExpiringCritical
+        alertname: MemgraphLicenseExpiringCritical
         exp_alerts:
           - exp_labels: {severity: critical, cluster: test}
-            exp_annotations: {summary: "The licence in cluster test expires in 5d 23h 58m 0s; after that, enterprise features and metrics stop"}
+            exp_annotations: {summary: "The license in cluster test expires in 5d 23h 58m 0s; after that, enterprise features and metrics stop"}
       - eval_time: 2m
-        alertname: MemgraphLicenceExpiringSoon
+        alertname: MemgraphLicenseExpiringSoon
         exp_alerts: []
 
-  # A lapsed licence removes the gauge and fails the scrape; the alert keeps firing.
+  # A lapsed license removes the gauge and fails the scrape; the alert keeps firing.
   - interval: 1m
     input_series:
       - series: 'memgraph_license_expiry_timestamp_seconds{cluster="test",instance="data-0"}'
         values: '120x2 stale'
     alert_rule_test:
       - eval_time: 60m
-        alertname: MemgraphLicenceExpiringCritical
+        alertname: MemgraphLicenseExpiringCritical
         exp_alerts:
           - exp_labels: {severity: critical, cluster: test}
-            exp_annotations: {summary: "The licence in cluster test has expired; enterprise features and metrics have stopped"}
+            exp_annotations: {summary: "The license in cluster test has expired; enterprise features and metrics have stopped"}
 
   # Another release's deployment: the rules of release "test" ignore it.
   - interval: 1m
