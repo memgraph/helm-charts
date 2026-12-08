@@ -641,8 +641,8 @@
     },
     {
       "type": "stat",
-      "title": "Licence",
-      "description": "Time until the enterprise licence expires. Orange under 30 days, red under 7, and Expired for 7 days after it lapses.",
+      "title": "License",
+      "description": "Time until the enterprise license expires. Orange under 30 days, red under 7, and Expired for 7 days after it lapses.",
       "targets": [
         {
           "expr": "min(last_over_time(memgraph_license_expiry_timestamp_seconds{cluster=~\"$cluster\"}[7d])) - time()",
