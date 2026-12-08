@@ -11,6 +11,9 @@
 {{- if not (regexMatch "^[0-9]+(\\.[0-9]+)?$" (toString $staleHours)) }}
 {{- fail (printf "prometheus.prometheusRule.snapshotStaleHours %q must be a positive number of hours." (toString $staleHours)) }}
 {{- end }}
+{{- if eq (float64 $staleHours) 0.0 }}
+{{- $staleHours = 6 }}
+{{- end }}
 {{- $rules := .Files.Get "alerts/memgraph-alerts.yml" }}
 {{- $rules = regexReplaceAll "(memgraph_[a-zA-Z0-9_]+)\\{" $rules (printf "${1}{cluster=%q," $cluster) }}
 {{- $rules = regexReplaceAll "(memgraph_[a-zA-Z0-9_]+)([^a-zA-Z0-9_{])" $rules (printf "${1}{cluster=%q}${2}" $cluster) }}

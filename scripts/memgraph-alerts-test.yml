@@ -184,6 +184,18 @@ tests:
           - exp_labels: {severity: critical, cluster: test}
             exp_annotations: {summary: "A failover failed in cluster test"}
 
+  # One failover counter fails while the other has no series yet.
+  - interval: 1m
+    input_series:
+      - series: 'memgraph_raft_failed_failovers_total{cluster="test",instance="coordinator-1"}'
+        values: '0 0 0 1x2'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: MemgraphFailoverFailed
+        exp_alerts:
+          - exp_labels: {severity: critical, cluster: test}
+            exp_annotations: {summary: "A failover failed in cluster test"}
+
   - interval: 1m
     input_series:
       - series: 'memgraph_build_info{cluster="test",instance="data-0",version="3.15.0"}'

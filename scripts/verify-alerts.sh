@@ -14,14 +14,17 @@ failures=0
 
 # A chart that provisions no rules has no template for --show-only to find.
 render() {
-  local chart="$1" out
+  local chart="$1" out err
   shift
-  if out="$(helm template test "$chart" "$@" --show-only templates/prometheusrule-memgraph.yaml 2>&1)"; then
+  err="$(mktemp)"
+  if out="$(helm template test "$chart" "$@" --show-only templates/prometheusrule-memgraph.yaml 2>"$err")"; then
     echo "$out"
-  elif [[ "$out" != *"could not find template"* ]]; then
-    echo "$out" >&2
+  elif ! grep -q "could not find template" "$err"; then
+    cat "$err" >&2
+    rm -f "$err"
     return 1
   fi
+  rm -f "$err"
 }
 
 count() {
@@ -63,6 +66,11 @@ for chart in "$STANDALONE" "$HA"; do
     --set prometheus.prometheusRule.snapshotStaleHours=12)"
   check "${chart} rules follow prometheus.cluster" 0 "$(unscoped prod "$rendered")"
   check "${chart} snapshots go stale after snapshotStaleHours" 1 "$(count '> 12 \* 3600' "$rendered")"
+
+  for zero in 0 '"0"'; do
+    rendered="$(render "$chart" "${ENABLED[@]}" "${DIRECT[@]}" --set-json "prometheus.prometheusRule.snapshotStaleHours=${zero}")"
+    check "${chart} snapshotStaleHours ${zero} uses the default" 1 "$(count '> 6 \* 3600' "$rendered")"
+  done
 done
 
 for chart in "$STANDALONE" "$HA"; do
@@ -78,14 +86,14 @@ for chart in "$STANDALONE" "$HA"; do
     --set vmagentRemote.enabled=true --set vmagentRemote.remoteWrite.url=http://vm:8428/api/v1/write)"
   check "${chart} provisions rules with vmagentRemote instead" 1 "$(count '^kind: PrometheusRule$' "$rendered")"
   check "${chart} renders after --reuse-values from a release without prometheusRule" rendered \
-    "$(helm template test "$chart" "${DIRECT[@]}" --set prometheus.prometheusRule=null >/dev/null 2>&1 && echo rendered || echo failed)"
+    "$(helm template test "$chart" "${DIRECT[@]}" --set prometheus.prometheusRule=null >/dev/null && echo rendered || echo failed)"
 done
 
 # An upgrade with --reuse-values keeps the earlier release's values, which have no
 # prometheusRule block beyond enabled; the rules must still render valid PromQL.
 for chart in "$STANDALONE" "$HA"; do
   rendered="$(helm template test "$chart" "${DIRECT[@]}" --set prometheus.prometheusRule.snapshotStaleHours=null \
-    --set prometheus.prometheusRule.enabled=true --set prometheus.serviceMonitor.enabled=true --show-only templates/prometheusrule-memgraph.yaml 2>/dev/null || true)"
+    --set prometheus.prometheusRule.enabled=true --set prometheus.serviceMonitor.enabled=true --show-only templates/prometheusrule-memgraph.yaml || true)"
   check "${chart} snapshots go stale after 6 hours without snapshotStaleHours" 1 "$(count '> 6 \* 3600' "$rendered")"
 done
 

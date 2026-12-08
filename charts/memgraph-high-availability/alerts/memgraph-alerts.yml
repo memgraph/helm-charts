@@ -27,7 +27,7 @@ groups:
         labels: {severity: critical}
         annotations: {summary: "{{ $value }} instances accept writes as main in cluster {{ $labels.cluster }}"}
       - alert: MemgraphFailoverFailed
-        expr: sum by (cluster) (increase(memgraph_raft_failed_failovers_total[5m])) + sum by (cluster) (increase(memgraph_no_alive_instance_failed_failovers_total[5m])) > 0
+        expr: sum by (cluster) (increase(memgraph_raft_failed_failovers_total[5m])) > 0 or sum by (cluster) (increase(memgraph_no_alive_instance_failed_failovers_total[5m])) > 0
         labels: {severity: critical}
         annotations: {summary: "A failover failed in cluster {{ $labels.cluster }}"}
       - alert: MemgraphMixedVersions

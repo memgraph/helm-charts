@@ -127,7 +127,7 @@ The following table lists the configurable parameters of the Memgraph chart and 
 | `prometheus.serviceMonitor.kubePrometheusStackReleasename` | The release name under which `kube-prometheus-stack` chart is installed.                                                         | `kube-prometheus-stack`                  |
 | `prometheus.serviceMonitor.interval`                       | How often will Prometheus pull data from Memgraph’s Prometheus exporter.      	                                                  | `15s`                                    |
 | `prometheus.prometheusRule.enabled`                        | If enabled with `scrapeMemgraphDirectly`, a `PrometheusRule` with the Memgraph alert rules will be deployed.                     | `false`                                  |
-| `prometheus.prometheusRule.snapshotStaleHours`             | Hours without a new snapshot before `MemgraphSnapshotStale` fires. It keeps firing on an `IN_MEMORY_ANALYTICAL` database; silence it there. | `6`                                      |
+| `prometheus.prometheusRule.snapshotStaleHours`             | Hours without a new snapshot before `MemgraphSnapshotStale` fires; `0` uses the default. It keeps firing on an `IN_MEMORY_ANALYTICAL` database; silence it there. | `6`                                      |
 
 
 
