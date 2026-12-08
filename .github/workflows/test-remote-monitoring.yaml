@@ -101,6 +101,7 @@ jobs:
           fi
           helm install memgraph-db ./charts/memgraph-high-availability \
             "${SCRAPE_ARGS[@]}" \
+            --set sysctlInitContainer.enabled=false \
             --set vmagentRemote.enabled=true \
             --set vmagentRemote.namespace=monitoring \
             --set vmagentRemote.remoteWrite.url=http://monitoring-gateway.remote-monitoring.svc.cluster.local/api/v1/write \
@@ -200,6 +201,7 @@ jobs:
             SCRAPE_ARGS=(--set prometheus.enabled=false --set scrapeMemgraphDirectly=true --set prometheus.serviceMonitor.enabled=false)
           fi
           helm install memgraph-db ./charts/memgraph \
+            --set sysctlInitContainer.enabled=false \
             --set service.enableHttpMonitoring=true \
             --set service.enableWebsocketMonitoring=true \
             --set-json 'memgraphConfig=["--data-directory=/var/lib/memgraph/mg_data","--also-log-to-stderr=true","--log-level=TRACE"]' \
