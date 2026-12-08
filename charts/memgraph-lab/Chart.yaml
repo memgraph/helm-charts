@@ -3,10 +3,10 @@ name: memgraph-lab
 home: https://memgraph.com/
 type: application
 # Chart version, should be incremented each time the chart changes, including appVersion.
-version: 1.0.7
+version: 1.0.8
 # Version number of the docker image memgraph/lab.
 # Use it with quotes.
-appVersion: "3.14.2"
+appVersion: "3.14.3"
 description: Memgraph Lab Helm Chart
 keywords:
 - graph
