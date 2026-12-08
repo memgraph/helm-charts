@@ -36,6 +36,7 @@ jobs:
 
       - name: Verify the instance label
         run: ./scripts/verify-instance-label.sh
+
       - name: Verify the Memgraph dashboards
         run: ./scripts/verify-dashboards.sh
 

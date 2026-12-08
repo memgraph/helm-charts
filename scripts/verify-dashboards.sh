@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+source "$(dirname "$0")/lib.sh"
+
 # Asserts which Memgraph Grafana dashboards each chart provisions. They query
 # Memgraph's OpenMetrics names, which only a direct scrape collects, so they
 # render only with scrapeMemgraphDirectly=true. Also checks that every dashboard
@@ -12,24 +14,12 @@ HA="charts/memgraph-high-availability"
 ENABLED=(--set prometheus.grafanaDashboard.enabled=true)
 DIRECT=(--set scrapeMemgraphDirectly=true)
 
-failures=0
-
 # Prints the data key of every Memgraph dashboard ConfigMap the chart renders.
 dashboards() {
   local chart="$1" rendered
   shift
   rendered="$(helm template test "$chart" "$@")" || { echo "render failed"; return; }
   { grep -oE '^  memgraph-[0-9]+-[a-z-]+\.json' <<<"$rendered" || true; } | tr -d ' ' | sort | paste -sd' ' -
-}
-
-check() {
-  local desc="$1" expected="$2" actual="$3"
-  if [[ "$actual" == "$expected" ]]; then
-    echo "ok       ${desc}"
-  else
-    echo "NOT OK   ${desc}: expected '${expected}', got '${actual}'" >&2
-    failures=$((failures + 1))
-  fi
 }
 
 for file in "$STANDALONE"/dashboards/memgraph-*.json "$HA"/dashboards/memgraph-*.json; do
@@ -55,8 +45,4 @@ for chart in "$STANDALONE" "$HA"; do
   check "${chart} provisions none unless enabled" "" "$(dashboards "$chart" "${DIRECT[@]}")"
 done
 
-if ((failures > 0)); then
-  echo "${failures} check(s) failed" >&2
-  exit 1
-fi
-echo "All dashboard assertions passed."
+finish "All dashboard assertions passed."
