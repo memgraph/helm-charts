@@ -1,0 +1,32 @@
+{{- if and (dig "prometheusRule" "enabled" false .Values.prometheus) .Values.scrapeMemgraphDirectly }}
+{{- if not (or (dig "serviceMonitor" "enabled" false .Values.prometheus) (dig "enabled" false (.Values.vmagentRemote | default dict))) }}
+{{- fail "prometheus.prometheusRule needs prometheus.serviceMonitor.enabled or vmagentRemote.enabled: the rules read only series with the cluster label those scrapes add." }}
+{{- end }}
+{{- /* alerts/memgraph-alerts.yml reads every deployment in Prometheus; scope each memgraph_* selector to this release. */}}
+{{- $cluster := toString (.Values.prometheus.cluster | default .Release.Name) }}
+{{- if not (regexMatch "^[A-Za-z0-9_.-]+$" $cluster) }}
+{{- fail (printf "prometheus.cluster %q may hold only letters, digits, '_', '.' and '-' for the alert rules." $cluster) }}
+{{- end }}
+{{- $staleHours := dig "prometheusRule" "snapshotStaleHours" 6 .Values.prometheus | default 6 }}
+{{- if not (regexMatch "^[0-9]+(\\.[0-9]+)?$" (toString $staleHours)) }}
+{{- fail (printf "prometheus.prometheusRule.snapshotStaleHours %q must be a positive number of hours." (toString $staleHours)) }}
+{{- end }}
+{{- if eq (float64 $staleHours) 0.0 }}
+{{- $staleHours = 6 }}
+{{- end }}
+{{- $rules := .Files.Get "alerts/memgraph-alerts.yml" }}
+{{- $rules = regexReplaceAll "(memgraph_[a-zA-Z0-9_]+)\\{" $rules (printf "${1}{cluster=%q," $cluster) }}
+{{- $rules = regexReplaceAll "(memgraph_[a-zA-Z0-9_]+)([^a-zA-Z0-9_{])" $rules (printf "${1}{cluster=%q}${2}" $cluster) }}
+{{- $rules = $rules | replace "MEMGRAPH_NAMESPACE" .Release.Namespace | replace "MEMGRAPH_STATEFULSETS" (include "memgraph.fullname" . | regexQuoteMeta) }}
+{{- $rules = replace "> 6 * 3600" (printf "> %v * 3600" $staleHours) $rules }}
+{{- $rules = $rules | replace "labels: {severity:" (printf "labels: {cluster: %q, severity:" $cluster) }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ include "memgraph.fullname" . }}-alerts
+  namespace: {{ .Values.prometheus.namespace | default .Release.Namespace }}
+  labels:
+    release: {{ .Values.prometheus.serviceMonitor.kubePrometheusStackReleaseName }}
+spec:
+{{ $rules | indent 2 }}
+{{- end }}

@@ -144,6 +144,8 @@ For an in-cluster Prometheus (e.g. `kube-prometheus-stack`), set `prometheus.ser
 
 Set `prometheus.grafanaDashboard.enabled=true` to ship the bundled Memgraph dashboards as ConfigMaps (labelled `grafana_dashboard`) for the Grafana sidecar to auto-load; see [Grafana dashboards](#grafana-dashboards). They use a datasource template variable, so they bind to Grafana's default Prometheus. The ConfigMaps must live in a namespace the sidecar watches — set `prometheus.grafanaDashboard.namespace` to Grafana's namespace (or run the sidecar with `searchNamespace: ALL`).
 
+Set `prometheus.prometheusRule.enabled=true`, with `scrapeMemgraphDirectly=true`, to provision the Memgraph alert rules as a `PrometheusRule` for the Prometheus Operator. It goes in the same namespace as the `ServiceMonitor` and carries the same `release` label. The rules read only series with this release's `cluster` label, which the chart's `ServiceMonitor` and `vmagentRemote` scrapes add, so they need Memgraph 3.15 or later scraped through one of them, and the chart refuses to render them unless one is enabled. `MemgraphSnapshotStale` keeps firing on a database switched to `IN_MEMORY_ANALYTICAL`, which takes no periodic snapshots; silence it in Alertmanager for that database.
+
 ### Grafana dashboards
 Both charts bundle dashboards under `charts/<chart>/dashboards/`, each shipped as a `ConfigMap` (labelled `grafana_dashboard`) for a Grafana sidecar to auto-load, and each behind its own flag:
 

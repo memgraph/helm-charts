@@ -351,6 +351,14 @@ prometheus:
     #   insecureSkipVerify: true
     # For production, prefer caFile/serverName over disabling verification.
     tlsConfig: {}
+  # Memgraph alert rules as a PrometheusRule for Prometheus Operator. They need
+  # scrapeMemgraphDirectly=true, and read only this release's series: those with the
+  # cluster label that the chart's ServiceMonitor or vmagentRemote scrape adds. The
+  # chart refuses to render them unless one of those scrapes is enabled.
+  prometheusRule:
+    enabled: false
+    # Hours without a new snapshot before MemgraphSnapshotStale fires. 0 means 6.
+    snapshotStaleHours: 6
   # Provision Grafana dashboards as ConfigMaps for a Grafana sidecar (such as
   # kube-prometheus-stack's) to load: the "Memgraph OpenMetrics" dashboard and, with
   # scrapeMemgraphDirectly=true, the Memgraph executive summary, topology, replication,
