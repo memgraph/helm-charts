@@ -24,9 +24,18 @@ data:
       # Prometheus/OpenMetrics text instead of the legacy JSON.
       - job_name: memgraph
         metrics_path: /metrics
+        honor_labels: true
         static_configs:
           - targets:
               - {{ include "memgraph.fullname" . }}.{{ .Release.Namespace }}.svc.cluster.local:{{ .Values.service.httpPortMonitoring }}
+            labels:
+              {{- /* The Service balances scrapes across replicas, so only a single replica has a known pod. */}}
+              {{- if eq (int .Values.replicaCount) 1 }}
+              instance: {{ include "memgraph.fullname" . }}-0
+              pod: {{ include "memgraph.fullname" . }}-0
+              {{- end }}
+              namespace: {{ .Release.Namespace | quote }}
+              cluster: {{ .Values.prometheus.cluster | default .Release.Name | quote }}
       {{- else }}
       - job_name: memgraph-exporter
         static_configs:

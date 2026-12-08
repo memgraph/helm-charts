@@ -28,6 +28,7 @@ spec:
           imagePullPolicy: {{ $.Values.vmagentRemote.image.pullPolicy }}
           args:
             - -promscrape.config=/etc/vmagent/scrape.yml
+            - -promscrape.configCheckInterval=30s
             - -remoteWrite.url={{ required "vmagentRemote.remoteWrite.url must be set when vmagentRemote.enabled=true" $.Values.vmagentRemote.remoteWrite.url }}
             {{- if $.Values.vmagentRemote.remoteWrite.basicAuth.secretName }}
             - -remoteWrite.basicAuth.username=$(MONITORING_USERNAME)

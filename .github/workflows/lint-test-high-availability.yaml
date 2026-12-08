@@ -5,6 +5,8 @@ on:
     paths:
       - "charts/memgraph-high-availability/**"
       - "scripts/verify-metrics-format.sh"
+      - "scripts/verify-instance-label.sh"
+      - "scripts/lib.sh"
       - ".github/workflows/lint-test-high-availability.yaml"
 
 jobs:
@@ -30,6 +32,9 @@ jobs:
 
       - name: Verify metrics-format pinning
         run: ./scripts/verify-metrics-format.sh
+
+      - name: Verify the instance label
+        run: ./scripts/verify-instance-label.sh
 
       - name: Download dependencies
         run: |

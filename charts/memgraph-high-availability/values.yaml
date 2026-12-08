@@ -304,6 +304,11 @@ scrapeMemgraphDirectly: false
 prometheus:
   enabled: false
   namespace: "" # Namespace where K8s resources from mg-exporter.yaml will be installed and where your kube-prometheus-stack chart is installed, if empty, uses release namespace.
+  # Value of the cluster label on every series scraped directly from Memgraph, so
+  # dashboards and alerts can tell deployments apart. Empty means the release name.
+  # It replaces any external cluster label your Prometheus or vmagent sets, so give
+  # each deployment that shares a metrics store a unique name.
+  cluster: ""
   memgraphExporter:
     port: 9115
     pullFrequencySeconds: 5
