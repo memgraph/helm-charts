@@ -67,10 +67,13 @@ check "standalone vmagent sets the namespace" 1 \
   "$(count '^[[:space:]]*namespace: "default"$' "$rendered")"
 check "standalone vmagent sets pod to the pod name" 1 \
   "$(count '^[[:space:]]*pod: test-memgraph-0$' "$rendered")"
+rendered="$(render "$STANDALONE" "${VMAGENT[@]}" --set replicaCount=2)"
+check "standalone vmagent names no pod when the Service balances several replicas" 0 \
+  "$(count '^[[:space:]]*(instance|pod): ' "$rendered")"
 
 for chart in "$STANDALONE" "$HA"; do
   rendered="$(render "$chart" "${VMAGENT[@]}")"
-  check "${chart} vmagent keeps the cluster label over external labels" 1 \
+  check "${chart} vmagent's Memgraph job sets honor_labels" 1 \
     "$(count '^[[:space:]]*honor_labels: true$' "$rendered")"
   check "${chart} vmagent reloads its scrape config" 1 \
     "$(count '^[[:space:]]*- -promscrape.configCheckInterval=30s$' "$rendered")"
@@ -98,3 +101,4 @@ if ((failures > 0)); then
   echo "${failures} check(s) failed" >&2
   exit 1
 fi
+echo "All instance-label assertions passed."
