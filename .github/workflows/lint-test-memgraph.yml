@@ -44,6 +44,7 @@ jobs:
 
       - name: Verify the OpenMetrics dashboard
         run: ./scripts/verify-openmetrics-dashboard.sh
+
       - name: Verify the Memgraph alert rules
         run: ./scripts/verify-alerts.sh
 

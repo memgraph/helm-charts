@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+source "$(dirname "$0")/lib.sh"
+
 # Asserts which Memgraph alert rules each chart provisions, and that every rule
 # reads only this release's series: each memgraph_* selector carries the
 # release's cluster label, so two releases in one Prometheus don't alert twice.
@@ -9,8 +11,6 @@ STANDALONE="charts/memgraph"
 HA="charts/memgraph-high-availability"
 ENABLED=(--set prometheus.prometheusRule.enabled=true --set prometheus.serviceMonitor.enabled=true)
 DIRECT=(--set scrapeMemgraphDirectly=true)
-
-failures=0
 
 # A chart that provisions no rules has no template for --show-only to find.
 render() {
@@ -27,26 +27,11 @@ render() {
   rm -f "$err"
 }
 
-count() {
-  local pattern="$1" rendered="$2"
-  grep -c -E -- "$pattern" <<<"$rendered" || true
-}
-
 # memgraph_* names not followed by the cluster selector.
 unscoped() {
   local cluster="$1" rendered="$2"
   { grep -oE 'memgraph_[a-zA-Z0-9_]+(\{[^}]*)?' <<<"$rendered" || true; } \
     | { grep -vE "^memgraph_[a-zA-Z0-9_]+\\{cluster=\"${cluster}\"" || true; } | wc -l | tr -d ' '
-}
-
-check() {
-  local desc="$1" expected="$2" actual="$3"
-  if [[ "$actual" == "$expected" ]]; then
-    echo "ok       ${desc} (${actual})"
-  else
-    echo "NOT OK   ${desc}: expected ${expected}, got ${actual}" >&2
-    failures=$((failures + 1))
-  fi
 }
 
 for chart in "$STANDALONE" "$HA"; do
@@ -135,8 +120,4 @@ else
   failures=$((failures + 1))
 fi
 
-if ((failures > 0)); then
-  echo "${failures} check(s) failed" >&2
-  exit 1
-fi
-echo "All alert-rule assertions passed."
+finish "All alert-rule assertions passed."
