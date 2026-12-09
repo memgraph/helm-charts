@@ -2,6 +2,28 @@ apiVersion: v1
 entries:
   memgraph:
   - apiVersion: v2
+    appVersion: 3.15.0
+    created: "2026-12-09T09:54:45.808395678Z"
+    description: MemgraphDB Helm Chart
+    digest: 784eabaf36ee9967a9245953f19a4aa254eb2920c25de8c33e243a9ef7bbf7a9
+    home: https://memgraph.com/
+    icon: https://raw.githubusercontent.com/memgraph/helm-charts/main/img/memgraph-logo.png
+    keywords:
+    - graph
+    - database
+    - cypher
+    - analytics
+    maintainers:
+    - email: tech@memgraph.com
+      name: Memgraph
+    name: memgraph
+    sources:
+    - https://github.com/memgraph/memgraph
+    type: application
+    urls:
+    - https://github.com/memgraph/helm-charts/releases/download/memgraph-1.1.0/memgraph-1.1.0.tgz
+    version: 1.1.0
+  - apiVersion: v2
     appVersion: 3.14.0
     created: "2026-10-21T12:09:15.259408666Z"
     description: MemgraphDB Helm Chart
@@ -882,6 +904,31 @@ entries:
     - https://github.com/memgraph/helm-charts/releases/download/memgraph-0.1.0/memgraph-0.1.0.tgz
     version: 0.1.0
   memgraph-high-availability:
+  - apiVersion: v2
+    appVersion: 3.15.0
+    created: "2026-12-09T09:54:46.085490981Z"
+    description: A Helm chart for Kubernetes with Memgraph High availability capabilites
+    digest: 6322e512bdaaf62bfc8a8afa5a40ca9e452c974685f77a22d0d3ef7bd5ec7628
+    home: https://memgraph.com/
+    icon: https://raw.githubusercontent.com/memgraph/helm-charts/main/img/memgraph-logo.png
+    keywords:
+    - memgraph
+    - graph
+    - database
+    - cypher
+    - analytics
+    - high-availability
+    maintainers:
+    - email: tech@memgraph.com
+      name: Memgraph
+    name: memgraph-high-availability
+    sources:
+    - https://github.com/memgraph/memgraph
+    - https://github.com/memgraph/helm-charts
+    type: application
+    urls:
+    - https://github.com/memgraph/helm-charts/releases/download/memgraph-high-availability-1.5.0/memgraph-high-availability-1.5.0.tgz
+    version: 1.5.0
   - apiVersion: v2
     appVersion: 3.14.0
     created: "2026-10-21T12:09:15.564738287Z"
@@ -2612,4 +2659,4 @@ entries:
     urls:
     - https://github.com/memgraph/helm-charts/releases/download/memgraph-operator-1.2.0/memgraph-operator-1.2.0.tgz
     version: 1.2.0
-generated: "2026-12-08T15:07:50.649043984Z"
+generated: "2026-12-09T09:54:46.326019189Z"
