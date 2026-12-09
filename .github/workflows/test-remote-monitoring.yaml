@@ -182,6 +182,19 @@ jobs:
           minikube start --driver=docker
           kubectl get nodes -o wide
 
+      - name: Check out the licence script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: memgraph/memgraph
+          ref: master
+          path: .memgraph
+          sparse-checkout: tools/ci
+      - name: Fetch enterprise license
+        run: .memgraph/tools/ci/fetch-license.sh
+        env:
+          CI_LICENSE_API_ENDPOINT: ${{ secrets.CI_LICENSE_API_ENDPOINT }}
+          CI_LICENSE_API_KEY: ${{ secrets.CI_LICENSE_API_KEY }}
+
       - name: Provision remote monitoring stack (VictoriaMetrics + VictoriaLogs + auth gateway)
         run: |
           kubectl create namespace remote-monitoring --dry-run=client -o yaml | kubectl apply -f -
@@ -202,6 +215,13 @@ jobs:
           kubectl rollout status deployment/victoria-logs -n remote-monitoring --timeout=180s
           kubectl rollout status deployment/monitoring-gateway -n remote-monitoring --timeout=180s
 
+      - name: Create Kubernetes secret for license
+        run: |
+          kubectl create secret generic memgraph-secrets \
+            --from-literal=MEMGRAPH_ENTERPRISE_LICENSE="$MEMGRAPH_ENTERPRISE_LICENSE" \
+            --from-literal=MEMGRAPH_ORGANIZATION_NAME="$MEMGRAPH_ORGANIZATION_NAME" \
+            --namespace default
+
       - name: Install standalone chart with remote monitoring enabled
         run: |
           if [[ "${USE_MG_EXPORTER}" == "true" ]]; then
@@ -216,6 +236,7 @@ jobs:
             --set service.enableHttpMonitoring=true \
             --set service.enableWebsocketMonitoring=true \
             --set-json 'memgraphConfig=["--data-directory=/var/lib/memgraph/mg_data","--also-log-to-stderr=true","--log-level=TRACE"]' \
+            --set-json 'extraEnv=[{"name":"MEMGRAPH_ENTERPRISE_LICENSE","valueFrom":{"secretKeyRef":{"name":"memgraph-secrets","key":"MEMGRAPH_ENTERPRISE_LICENSE"}}},{"name":"MEMGRAPH_ORGANIZATION_NAME","valueFrom":{"secretKeyRef":{"name":"memgraph-secrets","key":"MEMGRAPH_ORGANIZATION_NAME"}}}]' \
             "${SCRAPE_ARGS[@]}" \
             --set vmagentRemote.enabled=true \
             --set vmagentRemote.namespace=monitoring \
