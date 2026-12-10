@@ -184,7 +184,7 @@ affinity:
 # https://memgraph.com/docs/database-management/system-configuration#recommended-values-for-the-vmmax_map_count-parameter
 sysctlInitContainer:
   enabled: true
-  maxMapCount: 424288
+  maxMapCount: 524288
   image:
     repository: docker.io/library/busybox
     tag: 1.37.0
