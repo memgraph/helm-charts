@@ -132,7 +132,8 @@ jobs:
             --set storage.data.libStorageClassName=csi-hostpath-delayed \
             --set storage.data.logStorageClassName=csi-hostpath-delayed \
             --set storage.coordinators.libStorageClassName=csi-hostpath-delayed \
-            --set storage.coordinators.logStorageClassName=csi-hostpath-delayed
+            --set storage.coordinators.logStorageClassName=csi-hostpath-delayed \
+            --set sysctlInitContainer.enabled=false
 
       - name: Wait for Memgraph pods
         if: steps.list-changed.outputs.changed == 'true'
